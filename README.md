@@ -1,6 +1,8 @@
 # Switchboard 🔗
 
 > **Status: alpha, not audited, not deployed.** APIs, schemas and on-chain layouts will change. The Solana programs do not yet authenticate who writes chain state ([#1](https://github.com/cryptuon/switchboard/issues/1)), and there is no end-to-end latency benchmark ([#3](https://github.com/cryptuon/switchboard/issues/3)). Do not use with real funds.
+>
+> **Token:** none. This project has no token, and none is planned. The ERC-20 example and template deploy your own test token, and the staking section of the old whitepaper is not implemented.
 
 **Cross-chain state synchronization that uses Solana as a coordination layer.**
 
