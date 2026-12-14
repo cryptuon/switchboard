@@ -122,7 +122,7 @@ export abstract class BaseRepository<T> {
   protected async executeOperation<R>(
     operation: () => Promise<R>,
     operationName: string,
-    options: RepositoryOptions = {}
+    _options: RepositoryOptions = {}
   ): Promise<R> {
     const timer = this.metricsCollector?.createTimer();
 
@@ -476,7 +476,7 @@ export abstract class BaseRepository<T> {
   protected async findWithCache<R>(
     cacheKey: string,
     operation: () => Promise<R>,
-    ttl: number = 300 // 5 minutes default
+    ttl = 300 // 5 minutes default
   ): Promise<R> {
     // Try cache first
     const cached = await this.getFromCache<R>(cacheKey);

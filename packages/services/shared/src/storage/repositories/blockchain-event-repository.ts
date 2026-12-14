@@ -117,7 +117,7 @@ export class BlockchainEventRepository extends BaseRepository<BlockchainEvent> {
     deploymentId: string,
     startTime: Date,
     endTime: Date,
-    interval: string = '1h'
+    interval = '1h'
   ): Promise<Array<{
     time_bucket: string;
     event_count: number;
@@ -156,7 +156,7 @@ export class BlockchainEventRepository extends BaseRepository<BlockchainEvent> {
     deploymentId: string,
     startTime: Date,
     endTime: Date,
-    limit: number = 10
+    limit = 10
   ): Promise<Array<{
     eventName: string;
     count: number;

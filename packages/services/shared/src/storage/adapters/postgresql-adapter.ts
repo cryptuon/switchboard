@@ -4,7 +4,7 @@
  * Relational storage adapter optimized for complex relationships and ACID transactions
  */
 
-import { Pool, Client, PoolClient } from 'pg';
+import { Pool, PoolClient } from 'pg';
 import { Logger } from '../../logging/logger';
 import { ServiceError, ErrorCode } from '../../errors/service-errors';
 import { MetricsCollector } from '../../metrics/metrics-collector';

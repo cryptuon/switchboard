@@ -41,7 +41,7 @@ export class HealthChecker {
   private intervals: Map<string, NodeJS.Timeout> = new Map();
   private logger: Logger;
   private serviceName: string;
-  private isRunning: boolean = false;
+  private isRunning = false;
 
   constructor(serviceName: string, logger: Logger) {
     this.serviceName = serviceName;
@@ -238,7 +238,7 @@ export class HealthChecker {
       return 'healthy';
     }
 
-    let hasUnhealthy = false;
+    const hasUnhealthy = false;
     let hasDegraded = false;
 
     for (const [name, result] of this.results) {
@@ -297,7 +297,7 @@ export class CommonHealthChecks {
   static database(
     name: string,
     connectionTest: () => Promise<boolean>,
-    description: string = 'Database connectivity'
+    description = 'Database connectivity'
   ): HealthCheck {
     return {
       name,
@@ -373,9 +373,9 @@ export class CommonHealthChecks {
    * Memory usage health check
    */
   static memory(
-    name: string = 'memory',
-    warningThreshold: number = 0.8,
-    criticalThreshold: number = 0.9
+    name = 'memory',
+    warningThreshold = 0.8,
+    criticalThreshold = 0.9
   ): HealthCheck {
     return {
       name,
@@ -423,10 +423,10 @@ export class CommonHealthChecks {
    * Disk space health check
    */
   static diskSpace(
-    name: string = 'disk',
-    path: string = '.',
-    warningThreshold: number = 0.8,
-    criticalThreshold: number = 0.9
+    name = 'disk',
+    path = '.',
+    warningThreshold = 0.8,
+    criticalThreshold = 0.9
   ): HealthCheck {
     return {
       name,

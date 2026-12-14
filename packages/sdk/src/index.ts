@@ -6,7 +6,7 @@
  */
 
 // import { StreamingStateOracle } from '@switchboard/oracle-service';
-import { Connection, Keypair } from '@solana/web3.js';
+import { Keypair } from '@solana/web3.js';
 import * as WebSocket from 'ws';
 import { EventEmitter } from 'events';
 
@@ -40,9 +40,9 @@ export class Switchboard extends EventEmitter {
   // private streamingOracle?: StreamingStateOracle;
   private apiServiceUrl: string;
   private syncServiceUrl: string;
-  private isConnected: boolean = false;
+  private isConnected = false;
   private webSocket?: WebSocket;
-  private reconnectAttempts: number = 0;
+  private reconnectAttempts = 0;
   private performanceMetrics: PerformanceMetrics;
 
   constructor(config: ChainSyncConfig) {
@@ -105,14 +105,15 @@ export class Switchboard extends EventEmitter {
    * Initialize the streaming oracle for real-time coordination
    */
   private async initializeStreamingOracle(): Promise<void> {
-    const oracleConfig = {
-      solanaRpcUrl: this.config.solanaRpcUrl,
-      chains: this.config.chains || {},
-      streamingEnabled: true,
-      batchProcessingSize: this.config.batchSize || 50,
-      coordinationLatencyTarget: this.config.coordinationLatencyTarget || 400
-    };
-
+    // Not wired up yet: the SDK does not start a StreamingStateOracle, so
+    // enableRealTimeStreaming has no effect. Intended configuration:
+    // const oracleConfig = {
+    //   solanaRpcUrl: this.config.solanaRpcUrl,
+    //   chains: this.config.chains || {},
+    //   streamingEnabled: true,
+    //   batchProcessingSize: this.config.batchSize || 50,
+    //   coordinationLatencyTarget: this.config.coordinationLatencyTarget || 400
+    // };
     // this.streamingOracle = new StreamingStateOracle(oracleConfig);
     // await this.streamingOracle.connectToAllChains();
     // await this.streamingOracle.startRealTimeStreaming();
@@ -263,7 +264,6 @@ export class Switchboard extends EventEmitter {
     // Validate inputs
     this.validateDeploymentOptions(options);
 
-    const deploymentId = `deploy_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
     try {
       // Use real API service for deployment
@@ -315,8 +315,7 @@ export class Switchboard extends EventEmitter {
       return deploymentResult;
 
     } catch (error) {
-      const processingTime = Date.now() - startTime;
-      console.error('❌ Deployment failed:', error);
+      console.error(`❌ Deployment failed after ${Date.now() - startTime}ms:`, error);
 
       // Update error metrics
       this.performanceMetrics.successRate =
@@ -497,7 +496,7 @@ export class Switchboard extends EventEmitter {
    * @param value Transaction value in smallest denomination
    * @returns Estimated fee
    */
-  async calculateFee(value: number, chainCount: number = 1): Promise<number> {
+  async calculateFee(value: number, chainCount = 1): Promise<number> {
     try {
       // Use real fee calculation if connected
       if (this.isConnected) {

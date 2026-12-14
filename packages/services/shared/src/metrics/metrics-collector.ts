@@ -12,7 +12,7 @@ export interface MetricLabels {
 
 export class MetricsCollector {
   private serviceName: string;
-  private isStarted: boolean = false;
+  private isStarted = false;
 
   // HTTP metrics
   private httpRequestsTotal!: Counter<string>;

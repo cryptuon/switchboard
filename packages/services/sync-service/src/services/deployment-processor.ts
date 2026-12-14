@@ -54,7 +54,7 @@ export class DeploymentProcessor extends EventEmitter {
 
   private providers: Map<string, any> = new Map();
   private signers: Map<string, any> = new Map();
-  private isProcessing: boolean = false;
+  private isProcessing = false;
   private processingInterval?: NodeJS.Timeout;
 
   private readonly maxConcurrentDeployments: number = 5;

@@ -17,7 +17,7 @@ export class PaymentService {
   async processPayment(
     userId: string,
     amount: number,
-    currency: string = 'usd',
+    currency = 'usd',
     paymentMethodId?: string
   ): Promise<{
     success: boolean;
@@ -56,7 +56,7 @@ export class PaymentService {
   async createPaymentIntent(
     userId: string,
     amount: number,
-    currency: string = 'usd',
+    currency = 'usd',
     description?: string
   ): Promise<{
     clientSecret?: string;
@@ -203,7 +203,7 @@ export class PaymentService {
   async chargeCustomer(
     customerId: string,
     amount: number,
-    currency: string = 'usd',
+    currency = 'usd',
     description?: string
   ): Promise<{
     success: boolean;
@@ -231,7 +231,7 @@ export class PaymentService {
   async createSubscriptionPayment(
     customerId: string,
     amount: number,
-    currency: string = 'usd',
+    currency = 'usd',
     interval: 'month' | 'year' = 'month'
   ): Promise<{
     success: boolean;

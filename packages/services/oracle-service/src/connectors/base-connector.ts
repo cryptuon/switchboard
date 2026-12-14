@@ -62,7 +62,7 @@ export type StateChangeCallback = (stateChange: ChainStateData) => Promise<void>
 
 export abstract class BaseConnector {
   protected config: ChainConnectorConfig;
-  protected isStreaming: boolean = false;
+  protected isStreaming = false;
   protected streamingSubscriptions: Set<string> = new Set();
 
   constructor(config: ChainConnectorConfig) {

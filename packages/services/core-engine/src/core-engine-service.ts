@@ -14,7 +14,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import Joi from 'joi';
 import Stripe from 'stripe';
-import { Sequelize, DataTypes, Model, ModelStatic } from 'sequelize';
+import { Sequelize, DataTypes } from 'sequelize';
 
 import {
   BaseService,
@@ -26,7 +26,6 @@ import {
 } from '@switchboard/services-shared';
 
 import { StreamingStateOracle } from '../../oracle-service/src/streaming-state-oracle';
-import { ConnectorFactory } from '../../oracle-service/src/connector-factory';
 
 export interface CoreEngineConfig extends ServiceConfig {
   database?: {
@@ -482,10 +481,10 @@ export class CoreEngineService extends BaseService {
   private createMockModel(modelName: string) {
     return {
       create: async (data: any) => ({ ...data, id: `${modelName.toLowerCase()}_${Date.now()}` }),
-      findOne: async (query: any) => null,
-      find: async (query: any) => [],
-      updateOne: async (query: any, update: any) => ({ modifiedCount: 1 }),
-      deleteMany: async (query: any) => ({ deletedCount: 0 })
+      findOne: async (_query: any) => null,
+      find: async (_query: any) => [],
+      updateOne: async (_query: any, _update: any) => ({ modifiedCount: 1 }),
+      deleteMany: async (_query: any) => ({ deletedCount: 0 })
     };
   }
 

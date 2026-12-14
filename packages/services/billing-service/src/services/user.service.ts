@@ -61,7 +61,7 @@ export class UserService {
   /**
    * Get usage records for a user
    */
-  async getUserUsage(userId: string, limit: number = 100): Promise<UsageRecord[]> {
+  async getUserUsage(userId: string, limit = 100): Promise<UsageRecord[]> {
     const userUsage: UsageRecord[] = [];
     
     for (const usage of this.usageRecords.values()) {

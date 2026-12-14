@@ -47,7 +47,7 @@ export class StripeService {
   /**
    * Create an invoice in Stripe
    */
-  async createInvoice(customerId: string, amount: number, currency: string = 'usd'): Promise<{ id: string; hosted_invoice_url?: string }> {
+  async createInvoice(customerId: string, amount: number, currency = 'usd'): Promise<{ id: string; hosted_invoice_url?: string }> {
     // In a real implementation, this would call Stripe API
     // For now, we'll return mock data
     console.log(`Creating Stripe invoice for customer ${customerId}, amount ${amount}`);
@@ -63,7 +63,7 @@ export class StripeService {
   /**
    * Process a payment in Stripe
    */
-  async processPayment(customerId: string, amount: number, currency: string = 'usd'): Promise<{ id: string; status: string }> {
+  async processPayment(customerId: string, amount: number, currency = 'usd'): Promise<{ id: string; status: string }> {
     // In a real implementation, this would call Stripe API
     // For now, we'll return mock data
     console.log(`Processing Stripe payment for customer ${customerId}, amount ${amount}`);

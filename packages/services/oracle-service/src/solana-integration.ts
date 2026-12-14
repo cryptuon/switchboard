@@ -13,8 +13,8 @@ import {
   SystemProgram,
   SYSVAR_RENT_PUBKEY
 } from '@solana/web3.js';
-import { Program, AnchorProvider, web3, BN } from '@coral-xyz/anchor';
-import { ChainStateData, BlockData } from './connectors/base-connector';
+import { web3, BN } from '@coral-xyz/anchor';
+import { ChainStateData } from './connectors/base-connector';
 
 // Program IDs (these would be the actual deployed program IDs)
 const STATE_ORACLE_PROGRAM_ID = new PublicKey('F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn');
@@ -80,7 +80,7 @@ export class SolanaIntegration {
    */
   private async storeChainState(chainState: ChainStateData): Promise<string> {
     // Generate state account PDA
-    const [stateAccount, stateAccountBump] = await PublicKey.findProgramAddress(
+    const [stateAccount] = await PublicKey.findProgramAddress(
       [
         Buffer.from('state'),
         new BN(chainState.chainId).toArrayLike(Buffer, 'le', 4)
@@ -153,7 +153,7 @@ export class SolanaIntegration {
 
     // Generate sync account PDA
     const syncId = Date.now(); // Use timestamp as sync ID
-    const [syncAccount, syncAccountBump] = await PublicKey.findProgramAddress(
+    const [syncAccount] = await PublicKey.findProgramAddress(
       [
         Buffer.from('sync'),
         new BN(syncId).toArrayLike(Buffer, 'le', 8)

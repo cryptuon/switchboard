@@ -169,7 +169,6 @@ async function watchDeployment(switchboard: Switchboard, deploymentId: string, i
   console.log(chalk.blue(`👀 Watching deployment ${deploymentId} (updating every ${interval}s)`));
   console.log(chalk.gray('Press Ctrl+C to stop watching\n'));
 
-  let lastStatus = '';
   const startTime = Date.now();
 
   const watchInterval = setInterval(async () => {
@@ -196,8 +195,6 @@ async function watchDeployment(switchboard: Switchboard, deploymentId: string, i
           console.log(chalk.gray('• Check contracts: switchboard status'));
         }
       }
-
-      lastStatus = status.status;
 
     } catch (error) {
       console.error(chalk.red('Error while watching:'), error);

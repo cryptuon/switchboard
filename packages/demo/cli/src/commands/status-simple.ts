@@ -6,7 +6,7 @@ import { createSpinner } from '../utils/spinner';
 export const statusCommand = new Command('status')
   .description('Show overall system status and health')
   .option('-v, --verbose', 'Show detailed status information')
-  .action(async (options) => {
+  .action(async (_options) => {
     console.log(chalk.blue('📊 Switchboard System Status\n'));
 
     try {

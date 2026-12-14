@@ -7,7 +7,7 @@
 import { Logger } from '../../logging/logger';
 import { MetricsCollector } from '../../metrics/metrics-collector';
 import { StorageManager } from '../storage-manager';
-import { BaseRepository, RepositoryOptions } from './base-repository';
+import { BaseRepository } from './base-repository';
 
 export interface UserSession {
   sessionId: string;

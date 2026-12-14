@@ -6,9 +6,11 @@ import mongoose from 'mongoose';
 
 export class DatabaseClient {
   private static instance: DatabaseClient;
-  private isConnected: boolean = false;
+  private isConnected = false;
 
-  private constructor() {}
+  private constructor() {
+    // Singleton: use DatabaseClient.getInstance()
+  }
 
   public static getInstance(): DatabaseClient {
     if (!DatabaseClient.instance) {

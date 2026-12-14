@@ -344,7 +344,7 @@ export class AuthMiddleware {
    * Helper method to find API key by value
    * In production, this should be optimized with proper indexing
    */
-  private async findAPIKeyByValue(apiKey: string): Promise<APIKey | null> {
+  private async findAPIKeyByValue(_apiKey: string): Promise<APIKey | null> {
     // This is a simplified implementation
     // In production, you'd want to implement proper API key lookup
     // possibly by storing a hash of the key as an index

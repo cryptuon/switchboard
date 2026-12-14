@@ -55,7 +55,7 @@ export class BlockchainMonitor extends EventEmitter {
   private readonly transactionRepo: TransactionRepository;
   private readonly deploymentRepo: DeploymentRepository;
 
-  private isRunning: boolean = false;
+  private isRunning = false;
   private readonly monitorIntervalMs: number = 10000; // 10 seconds
 
   constructor(

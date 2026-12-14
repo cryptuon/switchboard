@@ -303,7 +303,7 @@ export class TransactionRepository extends RepositoryBase<ITransaction> {
   /**
    * Find stale transactions (pending for too long)
    */
-  async findStaleTransactions(maxAgeMinutes: number = 60): Promise<ITransaction[]> {
+  async findStaleTransactions(maxAgeMinutes = 60): Promise<ITransaction[]> {
     const cutoffTime = new Date(Date.now() - maxAgeMinutes * 60 * 1000);
 
     return this.find({
@@ -315,7 +315,7 @@ export class TransactionRepository extends RepositoryBase<ITransaction> {
   /**
    * Get recent transaction activity
    */
-  async getRecentActivity(hours: number = 24): Promise<{
+  async getRecentActivity(hours = 24): Promise<{
     byChain: { [chain: string]: number };
     byStatus: { [status: string]: number };
     totalVolume: string;
@@ -384,7 +384,7 @@ export class TransactionRepository extends RepositoryBase<ITransaction> {
   /**
    * Cleanup old transactions
    */
-  async cleanupOldTransactions(olderThanDays: number = 90): Promise<number> {
+  async cleanupOldTransactions(olderThanDays = 90): Promise<number> {
     const cutoffDate = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
 
     const result = await this.deleteMany({

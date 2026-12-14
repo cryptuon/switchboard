@@ -1,7 +1,6 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import fs from 'fs';
-import path from 'path';
 import { createSpinner } from '../utils/spinner';
 import { loadConfig } from '../utils/config';
 import { Switchboard } from '@switchboard/sdk';
@@ -29,7 +28,7 @@ export const deployCommand = new Command('deploy')
       }
 
       // Get contract file
-      let contractPath = options.contract || 'contracts/MyContract.sol';
+      const contractPath = options.contract || 'contracts/MyContract.sol';
 
       if (!fs.existsSync(contractPath)) {
         console.log(chalk.red(`❌ Contract file not found: ${contractPath}`));

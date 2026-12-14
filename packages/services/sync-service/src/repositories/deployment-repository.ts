@@ -102,7 +102,7 @@ export class DeploymentRepository extends RepositoryBase<IDeployment> {
   /**
    * Find pending deployments for processing
    */
-  async findPendingForProcessing(limit: number = 10): Promise<IDeployment[]> {
+  async findPendingForProcessing(limit = 10): Promise<IDeployment[]> {
     return this.executeCustom(
       (model) => model.find({
         status: 'pending'
@@ -255,7 +255,7 @@ export class DeploymentRepository extends RepositoryBase<IDeployment> {
   /**
    * Find recent deployments
    */
-  async findRecentDeployments(hours: number = 24, limit: number = 50): Promise<IDeployment[]> {
+  async findRecentDeployments(hours = 24, limit = 50): Promise<IDeployment[]> {
     const since = new Date(Date.now() - hours * 60 * 60 * 1000);
 
     return this.executeCustom(
@@ -290,7 +290,7 @@ export class DeploymentRepository extends RepositoryBase<IDeployment> {
   /**
    * Cleanup old completed deployments
    */
-  async cleanupOldDeployments(olderThanDays: number = 30): Promise<number> {
+  async cleanupOldDeployments(olderThanDays = 30): Promise<number> {
     const cutoffDate = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
 
     const result = await this.deleteMany({

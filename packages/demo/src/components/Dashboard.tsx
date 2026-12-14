@@ -56,7 +56,7 @@ export default function Dashboard() {
       const metricsData = await apiClient.getStreamingMetrics();
 
       // Load recent transactions
-      const transactionsData = await apiClient.getTransactions({ limit: 10 });
+      await apiClient.getTransactions({ limit: 10 });
 
       // Update stats
       setStats({

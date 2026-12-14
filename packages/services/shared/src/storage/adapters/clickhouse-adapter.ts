@@ -267,7 +267,7 @@ export class ClickHouseAdapter implements TimeSeriesStorageAdapter {
       ];
 
       if (query.filters) {
-        for (const [key, _value] of Object.entries(query.filters)) {
+        for (const key of Object.keys(query.filters)) {
           whereConditions.push(`${key} = {${key}:String}`);
         }
       }
@@ -422,7 +422,7 @@ export class ClickHouseAdapter implements TimeSeriesStorageAdapter {
       const timeWindow = `toStartOfInterval(${query.timeField}, INTERVAL ${query.interval}) as time_window`;
       const metrics = query.metrics.map(m => `${m.function}(${m.field}) as ${m.function}_${m.field}`);
 
-      let selectClause = [timeWindow, ...metrics];
+      const selectClause = [timeWindow, ...metrics];
       if (query.groupBy) {
         selectClause.push(...query.groupBy);
       }
@@ -445,7 +445,7 @@ export class ClickHouseAdapter implements TimeSeriesStorageAdapter {
         });
       }
 
-      let groupByClause = ['time_window'];
+      const groupByClause = ['time_window'];
       if (query.groupBy) {
         groupByClause.push(...query.groupBy);
       }

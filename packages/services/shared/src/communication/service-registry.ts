@@ -50,8 +50,8 @@ export class ServiceRegistry extends EventEmitter {
 
   constructor(
     logger: Logger,
-    heartbeatIntervalMs: number = 30000,
-    serviceTimeoutMs: number = 90000
+    heartbeatIntervalMs = 30000,
+    serviceTimeoutMs = 90000
   ) {
     super();
     this.logger = logger;
@@ -291,13 +291,14 @@ export class ServiceRegistry extends EventEmitter {
         return healthyServices[Math.floor(Math.random() * healthyServices.length)];
 
       case 'round-robin':
-      default:
+      default: {
         // Simple round-robin using service name as key
         const key = `rr_${serviceName}`;
         const currentIndex = this.roundRobinIndices.get(key) || 0;
         const index = currentIndex % healthyServices.length;
         this.roundRobinIndices.set(key, (currentIndex + 1) % healthyServices.length);
         return healthyServices[index];
+      }
     }
   }
 

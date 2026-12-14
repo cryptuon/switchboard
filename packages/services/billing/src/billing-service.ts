@@ -13,9 +13,7 @@ import {
   ServiceConfig,
   ServiceError,
   ErrorCode,
-  DatabaseConnectionManager,
-  Logger,
-  MetricsCollector
+  DatabaseConnectionManager
 } from '@switchboard/services-shared';
 
 export interface BillingServiceConfig extends ServiceConfig {
@@ -488,7 +486,7 @@ export class BillingService extends BaseService {
           });
         } else {
           // Fallback to Stripe API
-          const customer = await this.stripe.customers.retrieve(customerId);
+          await this.stripe.customers.retrieve(customerId);
           const subscriptions = await this.stripe.subscriptions.list({
             customer: customerId,
             limit: 100

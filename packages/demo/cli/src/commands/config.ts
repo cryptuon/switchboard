@@ -1,9 +1,8 @@
 import { Command } from 'commander';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
-import fs from 'fs';
 import path from 'path';
-import { loadConfig, saveConfig, ChainSyncConfig } from '../utils/config';
+import { loadConfig, saveConfig } from '../utils/config';
 
 export const configCommand = new Command('config')
   .description('Manage Switchboard configuration')

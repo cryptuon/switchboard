@@ -159,7 +159,7 @@ function getAvailableContracts(): Array<{ name: string; value: string }> {
   return contracts.length > 0 ? contracts : [{ name: 'No contracts found', value: '' }];
 }
 
-async function compileSolidityContract(source: string): Promise<string> {
+async function compileSolidityContract(_source: string): Promise<string> {
   // This is a simplified compilation - in practice, you'd use solc
   // For now, return a placeholder bytecode
   console.log(chalk.yellow('⚠️  Using mock bytecode. Configure solc for real compilation.'));

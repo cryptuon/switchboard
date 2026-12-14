@@ -24,7 +24,7 @@ import { ethers } from 'ethers';
 export class EVMConnector extends BaseConnector {
   private provider: ethers.JsonRpcProvider | null = null;
   private wsProvider: ethers.WebSocketProvider | null = null;
-  private isConnected: boolean = false;
+  private isConnected = false;
   private blockSubscriptions = new Map<string, BlockStreamCallback>();
   private txSubscriptions = new Map<string, TransactionStreamCallback>();
   private eventSubscriptions = new Map<string, EventStreamCallback>();
@@ -309,7 +309,7 @@ export class EVMConnector extends BaseConnector {
 
     try {
       // Subscribe to blocks and aggregate state changes
-      const blockSubId = await this.subscribeToBlocks(async (blockData) => {
+      await this.subscribeToBlocks(async (blockData) => {
         try {
           const stateChange: ChainStateData = {
             chainId: this.config.chainId,

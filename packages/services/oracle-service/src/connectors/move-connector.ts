@@ -8,7 +8,7 @@ import { BaseConnector, ChainConnectorConfig, BlockData, TransactionData, ChainS
 
 export class MoveConnector extends BaseConnector {
   private connection: any = null;
-  private isConnected: boolean = false;
+  private isConnected = false;
 
   constructor(config: ChainConnectorConfig) {
     super({ ...config, networkType: 'move' });

@@ -38,7 +38,7 @@ export class StreamingStateOracle extends EventEmitter {
   private solanaConnection: Connection;
   private solanaIntegration: SolanaIntegration | null = null;
   private connectors: { [chainName: string]: BaseConnector };
-  private isStreaming: boolean = false;
+  private isStreaming = false;
   private streamMetrics: StreamMetrics;
   private eventBuffer: Map<string, ChainStateData[]> = new Map();
   private coordinationQueue: ChainStateData[] = [];

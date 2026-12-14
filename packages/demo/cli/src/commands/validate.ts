@@ -234,7 +234,7 @@ async function validateContract(contractPath: string, fix: boolean): Promise<voi
   }
 }
 
-async function validateSolidityContract(content: string, issues: Array<any>, fix: boolean): Promise<void> {
+async function validateSolidityContract(content: string, issues: Array<any>, _fix: boolean): Promise<void> {
   const lines = content.split('\n');
 
   // Check for SPDX license

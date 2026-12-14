@@ -23,9 +23,9 @@ interface PerformanceSnapshot {
 
 export class PerformanceMonitor {
   private oracle: StreamingStateOracle;
-  private isMonitoring: boolean = false;
+  private isMonitoring = false;
   private snapshots: PerformanceSnapshot[] = [];
-  private maxSnapshots: number = 100;
+  private maxSnapshots = 100;
   private monitoringInterval?: NodeJS.Timeout;
 
   constructor(oracle: StreamingStateOracle) {
@@ -35,7 +35,7 @@ export class PerformanceMonitor {
   /**
    * Start real-time performance monitoring
    */
-  startMonitoring(intervalMs: number = 5000): void {
+  startMonitoring(intervalMs = 5000): void {
     if (this.isMonitoring) {
       console.warn('⚠️ Performance monitoring already active');
       return;
@@ -132,7 +132,6 @@ export class PerformanceMonitor {
     console.log('─'.repeat(30));
     const { latencyCompliance } = latest;
     const complianceStatus = latencyCompliance.compliance ? '✅ COMPLIANT' : '❌ EXCEEDED';
-    const complianceColor = latencyCompliance.compliance ? '' : '';
 
     console.log(`Target Latency:    ${latencyCompliance.target}ms`);
     console.log(`Actual Latency:    ${latencyCompliance.actual.toFixed(0)}ms`);

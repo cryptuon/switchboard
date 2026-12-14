@@ -42,7 +42,7 @@ export interface TransactionResult<T> {
 
 export class DatabaseConnectionManager {
   private connection: Connection | null = null;
-  private isConnected: boolean = false;
+  private isConnected = false;
   private connectionPromise: Promise<void> | null = null;
   private activeSessions: Set<ClientSession> = new Set();
 
@@ -430,7 +430,7 @@ export class DatabaseConnectionManager {
  * Database Health Check Helper
  */
 export class DatabaseHealthCheck {
-  static create(connectionManager: DatabaseConnectionManager, name: string = 'database') {
+  static create(connectionManager: DatabaseConnectionManager, name = 'database') {
     return {
       name,
       description: 'Database connectivity and health',

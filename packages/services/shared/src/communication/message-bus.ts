@@ -151,7 +151,7 @@ export class MessageBus extends EventEmitter {
    */
   async sendAndWait<T = any>(
     message: Omit<Message, 'id' | 'timestamp'>,
-    timeoutMs: number = 5000
+    timeoutMs = 5000
   ): Promise<T> {
     const messageId = this.generateMessageId();
     const correlationId = message.correlationId || this.generateCorrelationId();
@@ -164,7 +164,7 @@ export class MessageBus extends EventEmitter {
       retryCount: 0
     };
 
-    return new Promise<T>(async (resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.removeListener(`response:${correlationId}`, responseHandler);
         reject(new ServiceError(
@@ -183,13 +183,11 @@ export class MessageBus extends EventEmitter {
 
       this.once(`response:${correlationId}`, responseHandler);
 
-      try {
-        await this.publish(fullMessage);
-      } catch (error) {
+      this.publish(fullMessage).catch((error) => {
         clearTimeout(timeout);
         this.removeListener(`response:${correlationId}`, responseHandler);
         reject(error);
-      }
+      });
     });
   }
 

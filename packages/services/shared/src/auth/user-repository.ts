@@ -339,7 +339,7 @@ export class UserRepository extends RepositoryBase<IUserDocument> {
   /**
    * Find API keys by user ID
    */
-  async findAPIKeysByUserId(userId: string, activeOnly: boolean = true): Promise<IAPIKeyDocument[]> {
+  async findAPIKeysByUserId(userId: string, activeOnly = true): Promise<IAPIKeyDocument[]> {
     const timer = this.metricsCollector?.createTimer();
 
     try {

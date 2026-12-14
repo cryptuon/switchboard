@@ -21,7 +21,7 @@ export class StateOracle {
   private solanaConnection: Connection;
   private solanaIntegration: SolanaIntegration | null = null;
   private connectors: { [chainName: string]: BaseConnector };
-  private isInitialized: boolean = false;
+  private isInitialized = false;
 
   constructor(config: OracleConfig) {
     this.config = config;
@@ -272,7 +272,7 @@ export class StateOracle {
   /**
    * Start periodic state verification for all chains
    */
-  startPeriodicVerification(intervalMs: number = 30000): void {
+  startPeriodicVerification(intervalMs = 30000): void {
     console.log(`⏰ Starting periodic state verification every ${intervalMs/1000}s...`);
 
     setInterval(async () => {
@@ -360,7 +360,7 @@ async function demonstrateStreamingPerformance() {
     const startTime = Date.now();
     const monitoringInterval = setInterval(async () => {
       const metrics = streamingOracle.getStreamingMetrics();
-      const systemStatus = await streamingOracle.getSystemStatus();
+      await streamingOracle.getSystemStatus();
 
       console.log('\n📈 Real-time Performance Metrics:');
       console.log(`   Events/sec: ${metrics.eventsPerSecond.toFixed(2)}`);

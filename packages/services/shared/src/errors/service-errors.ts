@@ -52,9 +52,9 @@ export class ServiceError extends Error {
   constructor(
     message: string,
     code: ErrorCode,
-    statusCode: number = 500,
+    statusCode = 500,
     details?: any,
-    service: string = 'unknown'
+    service = 'unknown'
   ) {
     super(message);
     this.name = 'ServiceError';
@@ -83,49 +83,49 @@ export class ServiceError extends Error {
 }
 
 export class ValidationError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.VALIDATION_ERROR, 400, details, service);
     this.name = 'ValidationError';
   }
 }
 
 export class DatabaseError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.DATABASE_ERROR, 500, details, service);
     this.name = 'DatabaseError';
   }
 }
 
 export class ExternalServiceError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.EXTERNAL_SERVICE_ERROR, 502, details, service);
     this.name = 'ExternalServiceError';
   }
 }
 
 export class BlockchainError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.BLOCKCHAIN_ERROR, 503, details, service);
     this.name = 'BlockchainError';
   }
 }
 
 export class NotFoundError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.NOT_FOUND, 404, details, service);
     this.name = 'NotFoundError';
   }
 }
 
 export class UnauthorizedError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.UNAUTHORIZED, 401, details, service);
     this.name = 'UnauthorizedError';
   }
 }
 
 export class RateLimitError extends ServiceError {
-  constructor(message: string, details?: any, service: string = 'unknown') {
+  constructor(message: string, details?: any, service = 'unknown') {
     super(message, ErrorCode.RATE_LIMITED, 429, details, service);
     this.name = 'RateLimitError';
   }
@@ -143,7 +143,7 @@ export function isServiceError(error: any): error is ServiceError {
  */
 export function toServiceError(
   error: any,
-  service: string = 'unknown',
+  service = 'unknown',
   fallbackCode: ErrorCode = ErrorCode.INTERNAL_ERROR
 ): ServiceError {
   if (isServiceError(error)) {

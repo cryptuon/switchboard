@@ -319,14 +319,14 @@ export class TestDataGenerator {
   /**
    * Generate random string
    */
-  static randomString(length: number = 10): string {
+  static randomString(length = 10): string {
     return Math.random().toString(36).substring(2, 2 + length);
   }
 
   /**
    * Generate random hex string (for transaction hashes, etc.)
    */
-  static randomHex(length: number = 64): string {
+  static randomHex(length = 64): string {
     return '0x' + Array.from({ length }, () =>
       Math.floor(Math.random() * 16).toString(16)
     ).join('');
@@ -377,8 +377,8 @@ export class AsyncTestUtils {
    */
   static async waitFor(
     condition: () => boolean | Promise<boolean>,
-    timeout: number = 5000,
-    interval: number = 100
+    timeout = 5000,
+    interval = 100
   ): Promise<void> {
     const start = Date.now();
 
@@ -405,7 +405,7 @@ export class AsyncTestUtils {
   static async waitForEvent(
     emitter: any,
     eventName: string,
-    timeout: number = 5000
+    timeout = 5000
   ): Promise<any> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
