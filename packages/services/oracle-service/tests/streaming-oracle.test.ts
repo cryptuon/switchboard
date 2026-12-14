@@ -9,11 +9,13 @@ import { PerformanceMonitor } from '../src/performance-monitor';
 import { Connection } from '@solana/web3.js';
 
 // Mock the Solana connection
+// Keep the real module (Anchor needs SystemProgram, PublicKey, ...) and only
+// replace Connection so no network calls are made.
 jest.mock('@solana/web3.js', () => ({
+  ...(jest.requireActual('@solana/web3.js') as object),
   Connection: jest.fn().mockImplementation(() => ({
-    getVersion: jest.fn().mockResolvedValue({})
-  })),
-  PublicKey: jest.fn()
+    getVersion: jest.fn<() => Promise<unknown>>().mockResolvedValue({})
+  }))
 }));
 
 describe('StreamingStateOracle', () => {

@@ -1,6 +1,10 @@
 /**
- * Performance Validation Tests
- * Validates sub-400ms coordination claims with actual runtime measurements
+ * SDK latency-reporting tests.
+ *
+ * fetch is mocked and the API responses carry hard-coded latency values, so
+ * these tests check that the SDK reads and reports latency fields. They do
+ * NOT measure real cross-chain coordination latency; there is no end-to-end
+ * benchmark for the sub-400ms target yet.
  */
 
 import { describe, it, beforeEach, expect, jest } from '@jest/globals';

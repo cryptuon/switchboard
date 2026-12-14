@@ -404,6 +404,7 @@ export class Switchboard extends EventEmitter {
       throw new Error('SDK not initialized. Call initialize() first.');
     }
 
+    const startTime = Date.now();
     try {
       const response = await fetch(`${this.apiServiceUrl}/api/v1/metrics/streaming`, {
         headers: {
@@ -416,6 +417,7 @@ export class Switchboard extends EventEmitter {
       }
 
       const result = await response.json();
+      this.updatePerformanceMetrics({ latency: Date.now() - startTime });
       return {
         ...(result as any).data,
         sdkMetrics: this.performanceMetrics,
