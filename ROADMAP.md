@@ -13,18 +13,20 @@ The 2026 on-chain landscape is defined by fragmentation: liquidity, state, and u
 
 Our bet is **atomic composability through a single coordinator**. Instead of a bespoke bridge per corridor, every supported chain agrees to watch one Solana coordinator program. A source event commits to the coordinator in the next slot (~400ms); a competing relayer pool races the destination transactions; each destination proves the message with the strongest verifier it can support (light-client, BLS threshold, or zk receipt). The result is one integration — one SDK call, one HTTPS surface — that fans out to every supported chain inside a single latency budget.
 
-That is the layer autonomous agents and intent-solvers need: **one write, many chains, sub-400ms**, instead of orchestrating N brittle integrations.
+The goal is one write, many chains, with the Solana commit step inside one slot, instead of orchestrating N separate integrations. End-to-end latency will always include source and destination chain inclusion times.
 
 We are deliberate about what we are **not** building: not a new validator network, not a staking token, not a wallet. Switchboard is a coordination layer plus the operational stack to run it. Everything below is measured against that scope.
 
 ## Where we are today
 
-- **Sub-400ms coordination** across 50+ EVM and non-EVM chains (p50 ~250ms, p99 <400ms in internal benchmarks).
-- **2-service stack** — Customer API gateway (:3000) and Core Engine (:3001), MongoDB or PostgreSQL behind it, Solana coordinator + state-oracle programs above.
-- **TypeScript SDK + REST** — one integration surface; adapters absorb per-chain encoding.
-- **Pluggable verifiers** — light-client, BLS threshold signature, and zk-proof receipts, selectable per route.
-- **Configurable finality policy** — `fail-open`, `fail-closed`, or `fallback` per route for Solana-liveness dependence.
-- **MIT-licensed core** — the full monorepo (programs, services, SDK, demo) is open source.
+Alpha. Measured against the vision above:
+
+- **Coordinator programs**: `state-oracle` and `coordinator` (Anchor 0.31) store reported per-chain state and emit events. Any signer can write; there is no authority check and no verification of the reported data yet (issue #1).
+- **Latency**: sub-400ms is the design target for committing an update on Solana (about one slot). There is no end-to-end benchmark, and the on-chain latency fields always read 0 (issues #2, #3). Earlier "p50 ~250ms, p99 <400ms in internal benchmarks" figures had no benchmark in this repo and have been removed.
+- **Chains**: a generic ethers connector reads EVM chains; the non-EVM connectors are placeholders that return random data (issue #4). Nothing is written to destination chains yet.
+- **Services**: of the TypeScript packages, `sdk`, `oracle-service`, `billing-service` and `fee-oracle` build and are tested in CI. The documented Customer API / Core Engine pair and most other services do not build yet (issue #5).
+- **Verifiers and finality policies**: light-client, BLS and zk-receipt verifiers and the `fail-open` / `fail-closed` / `fallback` policies are design goals, not code.
+- **MIT-licensed** monorepo: programs, services, SDK and demo.
 
 ## Milestones
 
@@ -47,7 +49,7 @@ We are deliberate about what we are **not** building: not a new validator networ
 
 ## Cheapest path to production
 
-**Do not try to light up all 50+ chains at once.** The economically and operationally correct path is to coordinate on Solana and start with a *handful of the cheapest, highest-value L2s*, then expand as demand and security maturity justify it. Breadth is a marketing number; the production path is depth on a few corridors.
+**Do not try to light up every registered chain at once.** The economically and operationally correct path is to coordinate on Solana and start with a *handful of the cheapest, highest-value L2s*, then expand as demand and security maturity justify it. Breadth is a marketing number; the production path is depth on a few corridors.
 
 Recommended sequence:
 

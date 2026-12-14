@@ -1,17 +1,16 @@
 # Switchboard 🔗
 
-> **Active development.** This project is under active development. APIs,
-> schemas, and on-chain layouts may change between releases.
-> Production use at your own risk. Issues and PRs welcome.
+> **Status: alpha, not audited, not deployed.** APIs, schemas and on-chain layouts will change. The Solana programs do not yet authenticate who writes chain state ([#1](https://github.com/cryptuon/switchboard/issues/1)), and there is no end-to-end latency benchmark ([#3](https://github.com/cryptuon/switchboard/issues/3)). Do not use with real funds.
 
-**The cross-chain state and coordination layer for atomic composability.**
+**Cross-chain state synchronization that uses Solana as a coordination layer.**
 
-Switchboard is a sub-400ms cross-chain state synchronization platform. It uses Solana as a high-throughput **coordination layer** so a single contract, service, or autonomous agent can read and write state across **50+ EVM and non-EVM chains** — through one integration, without bespoke bridge code per route. Write once, read everywhere, at trading-grade latency.
+Switchboard's goal is to let a contract, service or agent read and write state across many chains through one integration instead of a bridge per route. Today the repo contains: two Anchor programs on Solana that record reported chain state (block number, hash, transactions) per chain; a TypeScript oracle service that reads EVM chains over JSON-RPC/WebSocket with ethers; a TypeScript SDK; and billing/API services at various stages of completion.
+
+The design target is sub-400ms coordination: Solana's slot time is about 400ms, so a state update can be committed to the coordinator in roughly one slot. That target covers the Solana commit step only, and it has not been measured. End-to-end latency also includes source-chain inclusion or finality and destination-chain inclusion, which for most chains is longer than 400ms. See [#3](https://github.com/cryptuon/switchboard/issues/3) and the RFC discussion on what the latency claim should mean.
 
 > **Not the Solana oracle.** Cryptuon Switchboard is a *cross-chain state-synchronization and coordination* product. It is unrelated to, and distinct from, the well-known Solana "Switchboard" oracle network. Switchboard here uses Solana as a coordination clock — it is not an on-chain price oracle.
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)]()
-[![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)]()
+[![CI](https://github.com/cryptuon/switchboard/actions/workflows/ci.yml/badge.svg)](https://github.com/cryptuon/switchboard/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Solana](https://img.shields.io/badge/Solana-9945FF?style=flat&logo=solana&logoColor=white)]()
 
@@ -19,16 +18,15 @@ Switchboard is a sub-400ms cross-chain state synchronization platform. It uses S
 
 ---
 
-## 🌐 Why this matters in 2026
+## 🌐 Why
 
-The multi-chain world settled into a hard shape: liquidity, state, and users are spread across dozens of L1s and L2s, and the fastest-growing class of on-chain actors — **autonomous agents** making agentic payments and executing intents — need to *act across many chains at once*. The old answer was N bespoke bridges, each with its own validator set, message format, and multi-second quorum. That does not compose, and it does not move at agent speed.
+State, liquidity and users are spread across many L1s and L2s, and agents and intent solvers increasingly need to act on several chains at once. Integrating each chain pair separately does not scale. Switchboard explores a different shape: one coordinator on Solana that every supported chain's watcher reports to, so consumers integrate once.
 
-Switchboard reframes the problem around **atomic composability**: one coordinator on Solana that every chain agrees to watch, so a single write fans out to every destination inside one latency budget. For an agent or an intent-solver, that is the difference between orchestrating N brittle integrations and issuing **one call** against a coordination layer.
+What exists today and what does not:
 
-- **Agentic payments & intents** — an agent commits once to the coordinator; the relayer pool races the destination transactions. One integration instead of N bridges.
-- **Atomic composability** — cross-chain routes anchor to a single finality clock instead of negotiating trust per corridor.
-- **Parallel-EVM & non-EVM reach** — coordinate EVM L2s, Solana, and Move chains behind the same SDK surface.
-- **Honest scope** — this is a coordination layer plus the ops stack to run it, not a validator network or a new token. See the [roadmap](ROADMAP.md) for what is and is not production-ready.
+- **Exists:** Anchor programs that store per-chain state reported by a signer; an EVM reader built on ethers that works with any EVM JSON-RPC endpoint; an SDK client for the API service.
+- **Does not exist yet:** authentication of who may write state on-chain (#1), any verification of reported state (no light-client, BLS or zk verifier), relayers that write to destination chains, or working connectors for non-EVM chains (#4).
+- **Scope:** a coordination layer plus the services to run it, not a validator network or a token. See the [roadmap](ROADMAP.md).
 
 See **[ROADMAP.md](ROADMAP.md)** for the vision, milestones, and the cheapest path to production.
 
@@ -36,19 +34,19 @@ See **[ROADMAP.md](ROADMAP.md)** for the vision, milestones, and the cheapest pa
 
 ## ✨ Key Features
 
-🚀 **Sub-400ms Latency** - Real-time cross-chain coordination for agents, orderbooks, and intents
-🔗 **50+ Chain Support** - Reach EVM and non-EVM networks through one integration
-🧩 **One Integration, Not N Bridges** - Coordinate on Solana; skip bespoke per-corridor bridge code
-🏗️ **90% Code Reuse** - Deploy once, sync everywhere
-💾 **Flexible Database** - MongoDB or PostgreSQL support
-🔐 **Enterprise Security** - Production-ready authentication
-📊 **Real-time Analytics** - Complete observability stack
+- **Solana coordinator programs** (Anchor 0.31): `state-oracle` and `coordinator` store reported per-chain state and emit events
+- **EVM reader**: one ethers-based connector for any EVM chain ID in the registry (39 EVM entries, some for chains or testnets that have since shut down, #4)
+- **Non-EVM connectors** (Cosmos, NEAR, Sui/Aptos): placeholders that return random data, not real chain reads (#4)
+- **TypeScript SDK** with deploy, track and metrics calls against the API service
+- **Storage adapters** for MongoDB, PostgreSQL, ClickHouse and DuckDB in `services/shared`
+- **Auth**: JWT issuing and verification; API-key lookup is not implemented yet (#8)
+- **Latency target**: sub-400ms for the Solana commit step; not yet benchmarked (#3)
 
 ---
 
 ## 🏗️ Architecture
 
-Switchboard uses a simplified **2-service architecture**:
+The intended deployment is a **2-service architecture** (Customer API and Core Engine). Neither package builds yet; most service packages have type errors ([#5](https://github.com/cryptuon/switchboard/issues/5)). The packages that build and are tested in CI are `sdk`, `oracle-service`, `billing-service` and `fee-oracle`.
 
 ```
 ┌─────────────────┐    ┌──────────────────┐
@@ -66,7 +64,7 @@ Switchboard uses a simplified **2-service architecture**:
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 22+
 - Docker & Docker Compose
 - 8GB+ RAM recommended
 
@@ -147,27 +145,23 @@ npm run dev:core-engine
 
 ### Testing
 ```bash
-# Run all tests
-npm run test
-
-# Run integration tests
-npm run test:integration
-
-# Run performance tests
-npm run test:performance
+# What CI runs
+npm run lint
+npm run typecheck
+npm run test:unit
 ```
+
+See [AGENTS.md](AGENTS.md) for details. The integration, e2e and performance Jest targets need the services to build first (#5).
 
 ---
 
 ## 🌐 Supported Chains
 
-One integration reaches every chain below — an agent or contract does not add code per corridor.
+**EVM (read via the generic ethers connector):** Ethereum, Polygon, Arbitrum, Optimism, BSC, Avalanche, Base, zkSync Era, Linea, Scroll, Celo, Gnosis and others in `packages/services/oracle-service/src/connector-factory.ts`. Reading works with any reachable RPC; nothing is written to these chains yet.
 
-**EVM Networks:** Ethereum, Polygon, Arbitrum, Optimism, BSC, Avalanche, Base, zkSync Era, Polygon zkEVM
+**Coordinator:** Solana (Anchor programs, devnet IDs in `packages/programs/Anchor.toml`).
 
-**L1 Alternatives:** Solana (coordinator), NEAR, Cosmos, Terra, Sui, Aptos
-
-**Emerging Networks:** Celestia, StarkNet, Flow, Celo, Gnosis
+**Non-EVM (planned):** NEAR, Cosmos SDK chains, Sui, Aptos. The current connectors are placeholders (#4).
 
 > **Coordination, not oracle feeds.** Solana here is the coordination clock that every destination watches — this is state synchronization, not the Solana price-oracle product of the same name.
 
@@ -175,24 +169,17 @@ One integration reaches every chain below — an agent or contract does not add 
 
 ---
 
-## 📊 Performance Metrics
+## 📊 Performance
 
-- **Coordination Latency:** <400ms across 50+ chains
-- **Throughput:** 10,000+ coordinated operations/second
-- **Uptime:** 99.9% SLA with automatic failover
-- **Gas Optimization:** 40% reduction in cross-chain fees
+No benchmark exists yet, so this README makes no latency, throughput, uptime or fee figures. Earlier versions listed "<400ms across 50+ chains", "10,000+ operations/second", "99.9% SLA" and "40% lower fees"; none were measured. The SDK's `performance.test.ts` uses mocked responses with hard-coded latencies.
+
+What can be said: Solana's slot time is about 400ms, and since the Alpenglow consensus upgrade went live on mainnet-beta on 21 October 2026, Anza states finality of about 150ms ([anza.xyz/alpenglow](https://www.anza.xyz/alpenglow)). That bounds the Solana commit step, not the end-to-end path. Measuring it is [#3](https://github.com/cryptuon/switchboard/issues/3).
 
 ---
 
 ## 🤝 Contributing
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-See [CONTRIBUTING.md](docs/development/contributing.md) for detailed guidelines.
+Pick an issue from the [roadmap board](https://github.com/orgs/cryptuon/projects/1) or the [`good first issue`](https://github.com/cryptuon/switchboard/labels/good%20first%20issue) label, comment to claim it, and open a PR with `Fixes #N`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ---
 
@@ -208,6 +195,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - 🌐 **Marketing site:** [switchboard.cryptuon.com](https://switchboard.cryptuon.com/)
 - 🐛 **Bug Reports:** [GitHub Issues](https://github.com/cryptuon/switchboard/issues)
 - 💬 **Discussions:** [GitHub Discussions](https://github.com/cryptuon/switchboard/discussions)
+- 🔐 **Security:** [SECURITY.md](SECURITY.md)
+- 𝕏 **X:** [@cryptuon](https://x.com/cryptuon)
 
 ---
 
