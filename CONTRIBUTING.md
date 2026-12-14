@@ -1,6 +1,28 @@
 # Contributing
 
-Thanks for your interest in contributing. This project is part of an active development portfolio; APIs and behavior may change between releases. Issues and PRs are welcome.
+Thanks for your interest in contributing. Switchboard is alpha: APIs, schemas and on-chain layouts may change between releases. Issues and PRs are welcome. Start with [AGENTS.md](AGENTS.md) for the exact commands CI runs and the repository layout. The org-wide guide is at https://github.com/cryptuon/.github/blob/main/CONTRIBUTING.md.
+
+## Pick an issue
+
+- All open work is on the roadmap board: https://github.com/orgs/cryptuon/projects/1
+- Labels:
+  - [`good first issue`](https://github.com/cryptuon/switchboard/labels/good%20first%20issue): small, self-contained, good for a first contribution
+  - [`help wanted`](https://github.com/cryptuon/switchboard/labels/help%20wanted): work the maintainers would welcome
+  - [`agent-ready`](https://github.com/cryptuon/switchboard/labels/agent-ready): names the files involved and has "Done when" criteria; suitable for a coding agent
+- Comment on the issue to claim it before you start.
+- Keep each PR to one issue and link it with `Fixes #N`.
+- Questions go in [Discussions Q&A](https://github.com/cryptuon/switchboard/discussions/categories/q-a); design questions in [Ideas](https://github.com/cryptuon/switchboard/discussions/categories/ideas).
+
+## Development setup
+
+Node.js 22+ and npm. For the Anchor programs: Rust, the Solana CLI and Anchor 0.31.x.
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run test:unit
+```
 
 ## Reporting issues
 
@@ -34,6 +56,8 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 ## Tests
 
 - Add tests for new behavior when there's a reasonable place to put them.
+- Unit tests must not call real networks. Mock `fetch`, ethers providers and the Solana `Connection`.
+- Do not add latency or throughput figures to docs without a reproducible benchmark in the repo.
 - Update tests that the change breaks rather than deleting them; if behavior is genuinely deprecated, document why in the PR.
 
 ## Documentation
@@ -50,18 +74,15 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 
 ## Code of conduct
 
-- Be respectful and constructive.
-- Focus on technical merit.
-- Help others learn and improve.
-- Don't tolerate harassment.
+This project follows the Cryptuon [code of conduct](https://github.com/cryptuon/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Questions
 
-Open an issue tagged `question` if you're unsure about:
+Ask in [Discussions Q&A](https://github.com/cryptuon/switchboard/discussions/categories/q-a) if you're unsure about:
 
 - Whether a contribution is in scope
 - How to set up the development environment
 - Architecture or design decisions
 - Whether a feature is planned
 
-Reaching the maintainer privately: **me@dipankar.name**.
+Reaching the maintainers privately: **contact@cryptuon.com**. For security issues, follow [SECURITY.md](SECURITY.md) instead.
