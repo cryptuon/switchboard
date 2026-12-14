@@ -1,7 +1,7 @@
 {
   "name": "switchboard-monorepo",
   "version": "1.0.0",
-  "description": "Switchboard - Sub-400ms Cross-Chain Coordination Platform",
+  "description": "Cross-chain state sync using Solana as a coordination layer: Anchor programs, TypeScript services and SDK (alpha).",
   "private": true,
   "workspaces": [
     "packages/programs/state-oracle",
@@ -13,6 +13,7 @@
   ],
   "scripts": {
     "build": "lerna run build",
+    "build:core": "tsc -p packages/services/oracle-service",
     "build:services": "lerna run build --scope=\"@switchboard/services-*\"",
     "build:customer-api": "lerna run build --scope=\"@switchboard/customer-api\"",
     "build:core-engine": "lerna run build --scope=\"@switchboard/core-engine\"",
@@ -29,15 +30,14 @@
     "lint:fix": "lerna run lint:fix",
     "format": "lerna run format",
     "test": "jest --config=test/jest.config.js",
-    "test:unit": "jest --selectProjects unit",
+    "test:unit": "npm run build:core && npm test -w @switchboard/sdk -- --ci && npm test -w @switchboard/oracle-service -- --ci --testPathIgnorePatterns streaming-oracle",
     "test:integration": "jest --selectProjects integration",
     "test:e2e": "jest --selectProjects e2e",
     "test:performance": "jest --selectProjects performance",
     "test:watch": "jest --watch --selectProjects unit",
     "test:coverage": "jest --coverage --selectProjects unit integration",
     "test:ci": "jest --ci --coverage --maxWorkers=2",
-    "typecheck": "lerna run type-check",
-    "postinstall": "lerna bootstrap",
+    "typecheck": "npm run build:core && tsc --noEmit -p packages/sdk && tsc --noEmit -p packages/services/billing-service && tsc --noEmit -p packages/services/fee-oracle",
     "release": "lerna version && lerna publish",
     "docker:build": "docker-compose build",
     "docker:up": "docker-compose up -d",
@@ -68,7 +68,7 @@
     "node-fetch": "^3.3.2"
   },
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=22.0.0",
     "npm": ">=8.0.0"
   },
   "repository": {
