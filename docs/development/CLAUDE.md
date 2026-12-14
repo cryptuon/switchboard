@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> **Read [AGENTS.md](../../AGENTS.md) first.** It lists the commands CI actually runs and the current state of each package. Some commands and architecture notes below predate the December 2026 cleanup (for example `test:sdk`, `test:programs` and the 2-service setup, which does not build yet).
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Development Commands
