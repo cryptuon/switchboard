@@ -49,7 +49,7 @@ A portion of fees may be distributed to:
 
 - **Protocol Partners**: For strategic integrations
 - **Referral Program**: For user acquisition
-- **Staking Rewards**: For network participants (future feature)
+- **Operators**: Payment for coordination work (design idea; there is no token and no token-holder fee share)
 
 ## Technical Implementation
 
@@ -125,10 +125,9 @@ The system is designed to support:
 - **Fee Discounts**: Users earn discounts for referring new customers
 - **Revenue Sharing**: Affiliates earn a portion of referred user fees
 
-### Staking Rewards
+### Token (withdrawn)
 
-- **Fee Distribution**: Portion of fees distributed to token stakers
-- **Governance**: Stakers participate in fee structure decisions
+The earlier idea of distributing fees to token stakers has been withdrawn. Whether Switchboard ever has a token is for the community to decide by consensus, once it is ready for mainnet; any token would be earned through contribution or protocol work and never sold, with no team, advisor or investor allocation, and the maintainer bound by the same rules as every contributor. Fee-structure decisions are made by community consensus; a DAO will be formed as the community grows.
 
 ### Advanced Analytics
 
