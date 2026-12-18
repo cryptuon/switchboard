@@ -165,7 +165,7 @@ export class PostgreSQLAdapter implements RelationalStorageAdapter {
         'PostgreSQL query failed',
         ErrorCode.DATABASE_QUERY_ERROR,
         500,
-        { sql, params, error: error.message },
+        { sql, params, error: error instanceof Error ? error.message : String(error) },
         'postgresql-adapter'
       );
     }
@@ -218,7 +218,7 @@ export class PostgreSQLAdapter implements RelationalStorageAdapter {
         'PostgreSQL execute failed',
         ErrorCode.DATABASE_QUERY_ERROR,
         500,
-        { sql, params, error: error.message },
+        { sql, params, error: error instanceof Error ? error.message : String(error) },
         'postgresql-adapter'
       );
     }
@@ -338,7 +338,7 @@ export class PostgreSQLAdapter implements RelationalStorageAdapter {
         'Failed to create PostgreSQL table',
         ErrorCode.DATABASE_QUERY_ERROR,
         500,
-        { tableName, schema, error: error.message },
+        { tableName, schema, error: error instanceof Error ? error.message : String(error) },
         'postgresql-adapter'
       );
     }
@@ -361,7 +361,7 @@ export class PostgreSQLAdapter implements RelationalStorageAdapter {
         'Failed to create PostgreSQL index',
         ErrorCode.DATABASE_QUERY_ERROR,
         500,
-        { tableName, indexSpec, error: error.message },
+        { tableName, indexSpec, error: error instanceof Error ? error.message : String(error) },
         'postgresql-adapter'
       );
     }

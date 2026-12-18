@@ -4,6 +4,7 @@
  * Database operations for users and API keys
  */
 
+import { Document } from 'mongoose';
 import { RepositoryBase } from '../database/repository-base';
 import { DatabaseConnectionManager } from '../database/connection-manager';
 import { Logger } from '../logging/logger';
@@ -11,12 +12,14 @@ import { MetricsCollector } from '../metrics/metrics-collector';
 import { AuthUser, APIKey } from './jwt-manager';
 import { ServiceError, ErrorCode } from '../errors/service-errors';
 
-export interface IUserDocument extends AuthUser {
+export interface IUserDocument extends Document<string>, Omit<AuthUser, 'id'> {
   _id: string;
+  id: string;
 }
 
-export interface IAPIKeyDocument extends APIKey {
+export interface IAPIKeyDocument extends Document<string>, Omit<APIKey, 'id'> {
   _id: string;
+  id: string;
 }
 
 export interface UserFilters {
