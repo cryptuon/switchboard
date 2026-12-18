@@ -25,7 +25,7 @@ import {
   DatabaseConnectionManager
 } from '@switchboard/services-shared';
 
-import { StreamingStateOracle } from '../../oracle-service/src/streaming-state-oracle';
+import { StreamingStateOracle } from '@switchboard/oracle-service';
 
 export interface CoreEngineConfig extends ServiceConfig {
   database?: {
@@ -64,12 +64,10 @@ export class CoreEngineService extends BaseService {
   private streamingOracle?: StreamingStateOracle;
   private stripe?: Stripe;
 
-  // Database models
+  // Database models. Transaction, Subscription and Payment are defined (so
+  // they are created and registered) but no route reads them yet.
   private deploymentModel: any;
-  private transactionModel: any;
   private customerModel: any;
-  private subscriptionModel: any;
-  private paymentModel: any;
   private sequelize?: Sequelize;
 
   constructor(config: CoreEngineConfig) {
@@ -79,7 +77,8 @@ export class CoreEngineService extends BaseService {
     // Initialize Stripe if configured
     if (config.stripe?.secretKey) {
       this.stripe = new Stripe(config.stripe.secretKey, {
-        apiVersion: '2023-10-16'
+        // The API version that the installed stripe@13 SDK is typed for.
+        apiVersion: '2023-08-16'
       });
     }
 
@@ -192,14 +191,17 @@ export class CoreEngineService extends BaseService {
   private async initializeDatabase(): Promise<void> {
     const config = this.config as CoreEngineConfig;
 
-    this.databaseManager = new DatabaseConnectionManager({
-      type: config.database!.type,
-      uri: config.database!.url,
-      options: config.database!.options || {},
-      logger: this.logger,
-      retryAttempts: 3,
-      retryDelay: 1000
-    });
+    this.databaseManager = new DatabaseConnectionManager(
+      {
+        url: config.database!.url,
+        maxRetries: 3,
+        retryDelayMs: 1000
+      },
+      this.config.name,
+      this.logger,
+      this.retryManager,
+      this.metricsCollector
+    );
 
     await this.databaseManager.connect();
 
@@ -221,7 +223,7 @@ export class CoreEngineService extends BaseService {
 
     this.sequelize = new Sequelize(config.database!.url, {
       dialect: 'postgres',
-      logging: (msg) => this.logger.debug('PostgreSQL:', { query: msg }),
+      logging: (msg: string) => this.logger.debug('PostgreSQL:', { query: msg }),
       ...config.database!.options
     });
 
@@ -401,10 +403,7 @@ export class CoreEngineService extends BaseService {
 
     // Assign models
     this.deploymentModel = Deployment;
-    this.transactionModel = Transaction;
     this.customerModel = Customer;
-    this.subscriptionModel = Subscription;
-    this.paymentModel = Payment;
 
     this.logger.info('PostgreSQL schemas initialized successfully');
   }
@@ -469,23 +468,10 @@ export class CoreEngineService extends BaseService {
     };
 
     this.deploymentModel = this.databaseManager!.getModel('Deployment', deploymentSchema);
-    this.transactionModel = this.databaseManager!.getModel('Transaction', transactionSchema);
+    this.databaseManager!.getModel('Transaction', transactionSchema);
     this.customerModel = this.databaseManager!.getModel('Customer', customerSchema);
-    this.subscriptionModel = this.databaseManager!.getModel('Subscription', subscriptionSchema);
-    this.paymentModel = this.databaseManager!.getModel('Payment', paymentSchema);
-  }
-
-  /**
-   * Create mock model for PostgreSQL (placeholder)
-   */
-  private createMockModel(modelName: string) {
-    return {
-      create: async (data: any) => ({ ...data, id: `${modelName.toLowerCase()}_${Date.now()}` }),
-      findOne: async (_query: any) => null,
-      find: async (_query: any) => [],
-      updateOne: async (_query: any, _update: any) => ({ modifiedCount: 1 }),
-      deleteMany: async (_query: any) => ({ deletedCount: 0 })
-    };
+    this.databaseManager!.getModel('Subscription', subscriptionSchema);
+    this.databaseManager!.getModel('Payment', paymentSchema);
   }
 
   /**

@@ -143,25 +143,31 @@ export class CustomerApiService extends BaseService {
       }
 
       // Initialize database connection
-      this.databaseManager = new DatabaseConnectionManager({
-        type: config.database.type,
-        uri: config.database.url,
-        options: config.database.options || {},
-        logger: this.logger,
-        retryAttempts: 3,
-        retryDelay: 1000
-      });
+      this.databaseManager = new DatabaseConnectionManager(
+        {
+          url: config.database.url,
+          maxRetries: 3,
+          retryDelayMs: 1000
+        },
+        this.config.name,
+        this.logger,
+        this.retryManager,
+        this.metricsCollector
+      );
 
       await this.databaseManager.connect();
 
       // Initialize JWT manager
-      this.jwtManager = new JWTManager({
-        secretKey: config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
-        issuer: config.name,
-        audience: 'switchboard-customer-api',
-        accessTokenExpiry: '15m',
-        refreshTokenExpiry: '7d'
-      });
+      this.jwtManager = new JWTManager(
+        {
+          secretKey: config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
+          issuer: config.name,
+          expiresIn: '15m',
+          refreshExpiresIn: '7d',
+          saltRounds: 12
+        },
+        this.logger
+      );
 
       // Initialize user repository
       this.userRepository = new UserRepository(
@@ -171,17 +177,18 @@ export class CustomerApiService extends BaseService {
       );
 
       // Initialize auth middleware
-      this.authMiddleware = new AuthMiddleware(
-        this.jwtManager,
-        this.userRepository,
-        this.logger,
-        {
-          rateLimitWindow: 15 * 60 * 1000, // 15 minutes
-          rateLimitMax: 100,
-          enableApiKeys: true,
-          enableRefreshTokens: true
+      const userRepository = this.userRepository;
+      this.authMiddleware = new AuthMiddleware({
+        jwtManager: this.jwtManager,
+        logger: this.logger,
+        metricsCollector: this.metricsCollector,
+        getUserById: id => userRepository.findById(id),
+        getAPIKeyById: id => userRepository.findAPIKeyById(id),
+        rateLimitConfig: {
+          windowMs: 15 * 60 * 1000, // 15 minutes
+          maxRequests: 100
         }
-      );
+      });
 
       this.logger.info('Authentication system initialized successfully');
 
@@ -322,6 +329,7 @@ export class CustomerApiService extends BaseService {
         const tokens = await this.jwtManager!.generateToken({
           id: user.id,
           email: user.email,
+          passwordHash: user.passwordHash,
           role: user.role,
           permissions: user.permissions,
           isActive: user.isActive,
@@ -357,19 +365,20 @@ export class CustomerApiService extends BaseService {
         const user = await this.userRepository!.findByEmail(email);
         if (!user) {
           this.metricsCollector?.recordAuthOperation('login', false, timer?.() || 0);
-          throw new ServiceError('Invalid credentials', ErrorCode.AUTHENTICATION_FAILED, 401, undefined, this.config.name);
+          throw new ServiceError('Invalid credentials', ErrorCode.AUTHENTICATION_ERROR, 401, undefined, this.config.name);
         }
 
         const isValidPassword = await this.jwtManager!.verifyPassword(password, user.passwordHash);
         if (!isValidPassword) {
           this.metricsCollector?.recordAuthOperation('login', false, timer?.() || 0);
-          throw new ServiceError('Invalid credentials', ErrorCode.AUTHENTICATION_FAILED, 401, undefined, this.config.name);
+          throw new ServiceError('Invalid credentials', ErrorCode.AUTHENTICATION_ERROR, 401, undefined, this.config.name);
         }
 
         await this.userRepository!.updateLastLogin(user.id);
         const tokens = await this.jwtManager!.generateToken({
           id: user.id,
           email: user.email,
+          passwordHash: user.passwordHash,
           role: user.role,
           permissions: user.permissions,
           isActive: user.isActive,
@@ -392,15 +401,16 @@ export class CustomerApiService extends BaseService {
     });
 
     // Token refresh
-    authRouter.post('/refresh', async (req: Request, res: Response, next: NextFunction) => {
+    authRouter.post('/refresh', async (req: Request, _res: Response, next: NextFunction) => {
       try {
         const { refreshToken } = req.body;
         if (!refreshToken) {
           throw new ServiceError('Refresh token required', ErrorCode.VALIDATION_ERROR, 400, undefined, this.config.name);
         }
 
-        const tokens = await this.jwtManager!.refreshToken(refreshToken);
-        res.json({ success: true, data: { tokens } });
+        // services-shared's JWTManager has no refresh method yet; say so instead of
+        // failing with a TypeError.
+        throw new ServiceError('Token refresh is not implemented yet', ErrorCode.SERVICE_UNAVAILABLE, 501, undefined, this.config.name);
       } catch (error) {
         next(error);
       }
@@ -449,7 +459,7 @@ export class CustomerApiService extends BaseService {
     });
 
     // Chain information
-    apiRouter.get('/chains', async (req: Request, res: Response, next: NextFunction) => {
+    apiRouter.get('/chains', async (_req: Request, res: Response, next: NextFunction) => {
       try {
         const response = await this.coreEngineClient.get('/chains');
         res.json(response.data);
@@ -477,7 +487,7 @@ export class CustomerApiService extends BaseService {
     });
 
     // Streaming metrics
-    apiRouter.get('/metrics/streaming', async (req: Request, res: Response, next: NextFunction) => {
+    apiRouter.get('/metrics/streaming', async (_req: Request, res: Response, next: NextFunction) => {
       try {
         const response = await this.coreEngineClient.get('/metrics/streaming');
         res.json(response.data);
@@ -507,7 +517,7 @@ export class CustomerApiService extends BaseService {
       }
     );
 
-    apiRouter.get('/billing/plans', async (req: Request, res: Response, next: NextFunction) => {
+    apiRouter.get('/billing/plans', async (_req: Request, res: Response, next: NextFunction) => {
       try {
         const response = await this.coreEngineClient.get('/billing/plans');
         res.json(response.data);
