@@ -107,9 +107,6 @@ The foundation of Switchboard is built on **three Solana programs** written in R
   - Manages sync timestamps and chain counts
   - Emits synchronization events
 
-#### **Test Program** (`test-simple`)
-- **Purpose**: Provides testing infrastructure for the system
-
 ### **2. Oracle Service Layer (TypeScript)**
 
 **Location**: `/packages/services/oracle-service/`
@@ -263,8 +260,7 @@ interface BlockData {
 packages/
 ├── programs/           # Solana programs (Rust)
 │   ├── state-oracle/
-│   ├── coordinator/
-│   └── test-simple/
+│   └── coordinator/
 ├── services/           # Backend services (TypeScript)
 │   ├── oracle-service/
 │   ├── sync-service/

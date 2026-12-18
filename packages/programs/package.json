@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "anchor build",
-    "test": "anchor test",
+    "test": "anchor test --provider.cluster localnet",
     "deploy": "anchor deploy",
     "clean": "rm -rf target/"
   },

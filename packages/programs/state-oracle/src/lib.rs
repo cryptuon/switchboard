@@ -34,10 +34,10 @@ pub mod state_oracle {
 
         // Optimized verification hash using Solana's hash function
         let verification_data = [
-            &chain_data.chain_id.to_le_bytes(),
-            &chain_data.block_number.to_le_bytes(),
-            &chain_data.timestamp.to_le_bytes(),
-            &chain_data.block_hash,
+            &chain_data.chain_id.to_le_bytes()[..],
+            &chain_data.block_number.to_le_bytes()[..],
+            &chain_data.timestamp.to_le_bytes()[..],
+            &chain_data.block_hash[..],
         ].concat();
         let verification_hash = hash(&verification_data).to_bytes();
 
@@ -188,7 +188,7 @@ pub struct VerifyState<'info> {
         init_if_needed,
         payer = authority,
         space = 8 + ChainState::INIT_SPACE,
-        seeds = [b"state", &chain_id.to_le_bytes()],
+        seeds = [b"state".as_ref(), &chain_id.to_le_bytes()],
         bump
     )]
     pub state_account: Account<'info, ChainState>,

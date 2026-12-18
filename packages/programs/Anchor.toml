@@ -1,11 +1,21 @@
+[toolchain]
+anchor_version = "0.31.1"
+solana_version = "2.1.0"
+
 [features]
 seeds = false
 skip-lint = false
 
+[workspace]
+members = ["state-oracle", "coordinator"]
+
+[programs.localnet]
+state_oracle = "F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn"
+coordinator = "CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP"
+
 [programs.devnet]
 state_oracle = "F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn"
 coordinator = "CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP"
-test_simple = "32vyJ45ERLUVDzPwaCVWxBfjFx8gBBRz46GxUgm8uXGy"
 
 [registry]
 url = "https://api.apr.dev"
@@ -15,7 +25,7 @@ cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
-test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+test = "npx ts-mocha -p ./tsconfig.json -t 1000000 'tests/**/*.ts'"
 
 [test]
 startup_wait = 10000
