@@ -23,8 +23,6 @@ export interface UserSession {
 }
 
 export class SessionRepository extends BaseRepository<UserSession> {
-  private readonly defaultTTL = 3600; // 1 hour default session TTL
-
   constructor(
     storageManager: StorageManager,
     logger: Logger,

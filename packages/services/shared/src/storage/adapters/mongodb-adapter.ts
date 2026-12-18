@@ -297,7 +297,7 @@ export class MongoDBAdapter implements DocumentStorageAdapter {
       }
 
       const coll = this.connection.collection(collection);
-      const result = await coll.insertMany(documents, {
+      const result = await coll.insertMany(documents as unknown as Record<string, unknown>[], {
         ordered: options.ordered !== false,
         session: options.session
       });
@@ -557,11 +557,14 @@ export class MongoDBAdapter implements DocumentStorageAdapter {
     this.activeSessions.add(session);
 
     try {
-      const result = await session.withTransaction(async () => {
-        return await operation(session);
+      // The driver resolves withTransaction with the commit result, not the
+      // callback's value, so capture the operation's result here.
+      let result: T | undefined;
+      await session.withTransaction(async () => {
+        result = await operation(session);
       });
 
-      return result;
+      return result as T;
 
     } finally {
       this.activeSessions.delete(session);
