@@ -9,8 +9,8 @@ These match `.github/workflows/ci.yml` (Node 22).
 ```sh
 npm ci                 # install; workspaces link packages/*
 npm run lint           # ESLint in every package with a lint script (lerna run lint)
-npm run typecheck      # builds oracle-service, then tsc --noEmit for sdk, billing-service, fee-oracle
-npm run test:unit      # builds oracle-service, then Jest for sdk and oracle-service
+npm run typecheck      # builds oracle-service and services-shared, then tsc --noEmit for sdk, billing-service, fee-oracle, shared, sync-service
+npm run test:unit      # builds oracle-service and services-shared, then Jest for sdk and oracle-service
 
 # One package
 npm test -w @switchboard/sdk
@@ -26,7 +26,7 @@ cd packages/programs && anchor build && anchor test
 npm test -w @switchboard/oracle-service -- tests/streaming-oracle.test.ts
 ```
 
-Cross-package imports resolve to each package's `dist/`, so build `oracle-service` (`npm run build:core`) before type-checking or testing packages that import it.
+Cross-package imports resolve to each package's `dist/`, so build `oracle-service` and `services-shared` (`npm run build:core`) before type-checking or testing packages that import them.
 
 ## Layout
 
@@ -34,7 +34,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 - `packages/sdk/`: `Switchboard` client class (`src/index.ts`) and Jest tests.
 - `packages/services/oracle-service/`: `connector-factory.ts` (chain registry), `connectors/evm-connector.ts` (ethers), placeholder `cosmos/near/move` connectors, `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
 - `packages/services/shared/`: auth (JWT, API keys), storage adapters, message bus, service registry, metrics, logging.
-- `packages/services/{api,billing,billing-service,core-engine,customer-api,fee-oracle,sync-service}/`: services. Only `billing-service` and `fee-oracle` type-check today.
+- `packages/services/{api,billing,billing-service,core-engine,customer-api,fee-oracle,sync-service}/`: services. Only `billing-service`, `fee-oracle` and `sync-service` type-check today.
 - `packages/services/state-oracle-service/`: older prototype with an SPV verifier; not a workspace package.
 - `packages/demo/`: Next.js dashboard and a CLI (`demo/cli`).
 - `docs/`: Markdown docs and the whitepaper. `documentation/`: the mkdocs site for docs.cryptuon.com/switchboard.
