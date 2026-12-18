@@ -1,7 +1,8 @@
 /**
- * Move-based Blockchain Connector (Sui, Aptos)
+ * Move-based Blockchain Connector (Sui)
  *
- * Handles Move-based blockchain state collection and verification
+ * Placeholder: returns generated data, not real chain reads (#18). The connector
+ * factory sends Aptos chains to AptosConnector, which reads the fullnode REST API.
  */
 
 import { BaseConnector, ChainConnectorConfig, BlockData, TransactionData, ChainStateData } from './base-connector';
