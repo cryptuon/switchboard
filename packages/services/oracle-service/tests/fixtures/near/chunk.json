@@ -1,0 +1,54 @@
+{
+  "jsonrpc": "2.0",
+  "result": {
+    "author": "kiln.pool.f863973.m0",
+    "header": {
+      "chunk_hash": "CzPafxtJmM1FnRoasKWAVhceJzZzkz9RKUBQQ4kY9V1v",
+      "shard_id": 0,
+      "gas_limit": 1000000000000000,
+      "gas_used": 4174947687500,
+      "height_created": 187310138,
+      "height_included": 187310138
+    },
+    "receipts": [],
+    "transactions": [
+      {
+        "hash": "J3KbUXF9YPu2eGnbDCACxGvmMDZMdP7acGYhVLHGu9y2",
+        "signer_id": "account.rpc-examples.near",
+        "public_key": "ed25519:EddTahJwZpJjYPPmat7DBm1m2vdrFBzVv7e3T4hzkENd",
+        "nonce": 118000000000001,
+        "receiver_id": "bob.rpc-examples.near",
+        "actions": [
+          {
+            "Transfer": {
+              "deposit": "1000000000000000000000000"
+            }
+          }
+        ],
+        "priority_fee": 0,
+        "signature": "ed25519:3J7EkyzJwkbpm6jxxLyhq8CSVjQNyRq8V6E1zUNa2gBDJ5Ht5eFuiPCVibF1jxLFGTxnB24RTk6gYwzFcqcoUKzL"
+      },
+      {
+        "hash": "Ex9UJt5ADqsgSPUnfrGNJQFWkZyG7eANNtDn6D4XAV5z",
+        "signer_id": "account.rpc-examples.near",
+        "public_key": "ed25519:EddTahJwZpJjYPPmat7DBm1m2vdrFBzVv7e3T4hzkENd",
+        "nonce": 118000000000002,
+        "receiver_id": "contract.rpc-examples.near",
+        "actions": [
+          {
+            "FunctionCall": {
+              "method_name": "increment",
+              "args": "e30=",
+              "gas": 30000000000000,
+              "deposit": "1"
+            }
+          },
+          "CreateAccount"
+        ],
+        "priority_fee": 0,
+        "signature": "ed25519:2nXZEgXZdZyWzwsx3qYkHxe8eDmEXkqjtg7qpg5XnAtB4hiDbPkW2Q1sQVW9F8yQcHPqmyTLLzxYK6V3hy5mbzhJ"
+      }
+    ]
+  },
+  "id": "dontcare"
+}

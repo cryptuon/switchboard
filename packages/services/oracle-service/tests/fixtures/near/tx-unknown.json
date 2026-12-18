@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "error": {
+    "name": "HANDLER_ERROR",
+    "cause": {
+      "name": "UNKNOWN_TRANSACTION",
+      "info": {
+        "requested_transaction_hash": "J3KbUXF9YPu2eGnbDCACxGvmMDZMdP7acGYhVLHGu9y3"
+      }
+    },
+    "code": -32000,
+    "message": "Server error",
+    "data": "Transaction J3KbUXF9YPu2eGnbDCACxGvmMDZMdP7acGYhVLHGu9y3 doesn't exist"
+  },
+  "id": "dontcare"
+}
