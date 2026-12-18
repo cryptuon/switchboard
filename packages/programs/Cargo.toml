@@ -1,8 +1,7 @@
 [workspace]
 members = [
     "state-oracle",
-    "coordinator",
-    "test-simple"
+    "coordinator"
 ]
 resolver = "2"
 

@@ -50,6 +50,7 @@ target/
 # Rust specific
 **/*.rs.bk
 Cargo.lock
+!packages/programs/Cargo.lock
 
 # Lerna
 lerna-debug.log*

@@ -77,3 +77,64 @@ jobs:
       - name: npm audit
         continue-on-error: true
         run: npm audit --audit-level=high
+
+  programs:
+    name: Anchor Programs
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/programs
+    env:
+      # Keep in sync with [toolchain] in packages/programs/Anchor.toml and AGENTS.md.
+      RUST_VERSION: "1.97.0"
+      SOLANA_VERSION: "2.1.0"
+      ANCHOR_VERSION: "0.31.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: packages/programs/package-lock.json
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+
+      - name: Cache Anchor CLI and Solana platform tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/anchor
+            ~/.cache/solana
+          key: anchor-${{ env.ANCHOR_VERSION }}-solana-${{ env.SOLANA_VERSION }}-rust-${{ env.RUST_VERSION }}
+
+      - name: Install Solana CLI
+        run: |
+          curl -sSfL "https://github.com/anza-xyz/agave/releases/download/v${SOLANA_VERSION}/solana-release-x86_64-unknown-linux-gnu.tar.bz2" \
+            | tar -xj -C "$HOME"
+          echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
+
+      - name: Install Anchor CLI
+        run: |
+          if ! anchor --version 2>/dev/null | grep -q "anchor-cli $ANCHOR_VERSION"; then
+            cargo install anchor-cli --version "$ANCHOR_VERSION" --locked --force
+          fi
+          anchor --version
+
+      # Local test wallet for the test validator only; it holds no real funds.
+      - name: Create test wallet
+        run: solana-keygen new --no-bip39-passphrase --silent --force -o ~/.config/solana/id.json
+
+      - name: Install test dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build programs
+        run: anchor build
+
+      # Starts a local test validator with both programs loaded at their
+      # declared IDs ([programs.localnet]); nothing is deployed to a cluster.
+      - name: Test programs
+        run: anchor test --skip-build --provider.cluster localnet

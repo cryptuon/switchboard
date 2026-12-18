@@ -8,7 +8,6 @@ use fee_calculator::{FeeStructure, Treasury};
 
 // Constants for streaming optimization
 const MAX_CHAIN_STATES: usize = 100; // Support up to 100 chains
-const COORDINATION_TARGET_MS: u64 = 400; // Sub-400ms target
 const MAX_EVENTS_PER_BATCH: usize = 50;
 
 #[program]
@@ -21,7 +20,7 @@ pub mod state_oracle {
     }
 
     pub fn verify_state(ctx: Context<VerifyState>, chain_data: ChainStateData, chain_id: u32) -> Result<()> {
-        let start_time = Clock::get()?.unix_timestamp;
+        let clock = Clock::get()?;
         msg!("Real-time verifying state for chain: {}", chain_data.chain_id);
 
         let state_account = &mut ctx.accounts.state_account;
@@ -34,10 +33,10 @@ pub mod state_oracle {
 
         // Optimized verification hash using Solana's hash function
         let verification_data = [
-            &chain_data.chain_id.to_le_bytes(),
-            &chain_data.block_number.to_le_bytes(),
-            &chain_data.timestamp.to_le_bytes(),
-            &chain_data.block_hash,
+            &chain_data.chain_id.to_le_bytes()[..],
+            &chain_data.block_number.to_le_bytes()[..],
+            &chain_data.timestamp.to_le_bytes()[..],
+            &chain_data.block_hash[..],
         ].concat();
         let verification_hash = hash(&verification_data).to_bytes();
 
@@ -47,22 +46,21 @@ pub mod state_oracle {
         state_account.block_hash = chain_data.block_hash.clone();
         state_account.timestamp = chain_data.timestamp;
         state_account.verification_hash = verification_hash;
-        state_account.last_updated = Clock::get()?.unix_timestamp;
+        state_account.last_updated = clock.unix_timestamp;
+        state_account.last_updated_slot = clock.slot;
         state_account.transaction_count = chain_data.transactions.len() as u32;
         state_account.is_streaming = true;
 
-        // Calculate processing latency
-        let processing_time = Clock::get()?.unix_timestamp - start_time;
-
-        // Emit real-time verification event with performance metrics
+        // Latency cannot be measured inside an instruction (the clock does not move
+        // within a transaction); emit the slot so off-chain tools can compare it with
+        // the source block time.
         emit!(StateVerified {
             chain_id: chain_data.chain_id,
             block_number: chain_data.block_number,
             verification_hash: verification_hash,
             timestamp: chain_data.timestamp,
             transaction_count: chain_data.transactions.len() as u32,
-            processing_time_ms: (processing_time * 1000) as u64,
-            is_realtime: processing_time < (COORDINATION_TARGET_MS as i64 / 1000),
+            slot: clock.slot,
         });
 
         // Emit individual transaction events for real-time tracking
@@ -77,18 +75,17 @@ pub mod state_oracle {
             });
         }
 
-        msg!("State verified for chain {} at block {} in {}ms (target: {}ms)",
+        msg!("State verified for chain {} at block {} in slot {}",
             chain_data.chain_id,
             chain_data.block_number,
-            processing_time * 1000,
-            COORDINATION_TARGET_MS
+            clock.slot
         );
         Ok(())
     }
 
     /// Immediate state coordination for streaming oracle (optimized for sub-400ms)
     pub fn coordinate_immediate_state(ctx: Context<CoordinateImmediate>, chain_data: ChainStateData) -> Result<()> {
-        let start_time = Clock::get()?.unix_timestamp;
+        let clock = Clock::get()?;
         msg!("Immediate coordination for chain {}", chain_data.chain_id);
 
         let state_account = &mut ctx.accounts.state_account;
@@ -100,34 +97,34 @@ pub mod state_oracle {
         state_account.chain_id = chain_data.chain_id;
         state_account.block_number = chain_data.block_number;
         state_account.timestamp = chain_data.timestamp;
-        state_account.last_updated = Clock::get()?.unix_timestamp;
+        state_account.last_updated = clock.unix_timestamp;
+        state_account.last_updated_slot = clock.slot;
         state_account.is_streaming = true;
-
-        let processing_time = Clock::get()?.unix_timestamp - start_time;
 
         // Emit immediate coordination event
         emit!(ImmediateCoordination {
             chain_id: chain_data.chain_id,
             block_number: chain_data.block_number,
-            processing_time_ms: (processing_time * 1000) as u64,
-            coordination_timestamp: Clock::get()?.unix_timestamp,
+            coordination_timestamp: clock.unix_timestamp,
+            slot: clock.slot,
         });
 
-        msg!("Immediate coordination completed in {}ms", processing_time * 1000);
+        msg!("Immediate coordination recorded in slot {}", clock.slot);
         Ok(())
     }
 
     /// Batch coordination for multiple chains (streaming optimization)
     pub fn coordinate_batch_states(ctx: Context<CoordinateBatch>, batch_data: Vec<ChainStateData>) -> Result<()> {
-        let start_time = Clock::get()?.unix_timestamp;
+        let clock = Clock::get()?;
         require!(batch_data.len() <= MAX_EVENTS_PER_BATCH, StateOracleError::BatchTooLarge);
 
         msg!("Batch coordinating {} chains", batch_data.len());
 
         let batch_account = &mut ctx.accounts.batch_account;
-        batch_account.batch_id = Clock::get()?.unix_timestamp as u64;
+        batch_account.batch_id = clock.unix_timestamp as u64;
         batch_account.chain_count = batch_data.len() as u32;
-        batch_account.start_time = start_time;
+        batch_account.start_time = clock.unix_timestamp;
+        batch_account.slot = clock.slot;
 
         // Process each chain in the batch
         for (i, chain_data) in batch_data.iter().enumerate() {
@@ -137,15 +134,11 @@ pub mod state_oracle {
             }
         }
 
-        let processing_time = Clock::get()?.unix_timestamp - start_time;
-        batch_account.processing_time_ms = (processing_time * 1000) as u64;
-
         // Emit batch coordination event
         emit!(BatchCoordination {
             batch_id: batch_account.batch_id,
             chain_count: batch_data.len() as u32,
-            processing_time_ms: (processing_time * 1000) as u64,
-            target_met: processing_time < (COORDINATION_TARGET_MS as i64 / 1000),
+            slot: clock.slot,
         });
 
         Ok(())
@@ -188,7 +181,7 @@ pub struct VerifyState<'info> {
         init_if_needed,
         payer = authority,
         space = 8 + ChainState::INIT_SPACE,
-        seeds = [b"state", &chain_id.to_le_bytes()],
+        seeds = [b"state".as_ref(), &chain_id.to_le_bytes()],
         bump
     )]
     pub state_account: Account<'info, ChainState>,
@@ -274,7 +267,8 @@ pub struct ChainState {
     pub last_updated: i64,
     pub transaction_count: u32,
     pub is_streaming: bool,
-    pub coordination_latency_ms: u64,
+    /// Slot of the last verify_state / coordinate_immediate_state write.
+    pub last_updated_slot: u64,
 }
 
 impl ChainState {
@@ -287,7 +281,7 @@ pub struct BatchCoordinationState {
     pub batch_id: u64,
     pub chain_count: u32,
     pub start_time: i64,
-    pub processing_time_ms: u64,
+    pub slot: u64,
     pub chain_ids: [u32; MAX_CHAIN_STATES],
     pub block_numbers: [u64; MAX_CHAIN_STATES],
 }
@@ -304,8 +298,7 @@ pub struct StateVerified {
     pub verification_hash: [u8; 32],
     pub timestamp: i64,
     pub transaction_count: u32,
-    pub processing_time_ms: u64,
-    pub is_realtime: bool,
+    pub slot: u64,
 }
 
 #[event]
@@ -322,16 +315,15 @@ pub struct TransactionProcessed {
 pub struct ImmediateCoordination {
     pub chain_id: u32,
     pub block_number: u64,
-    pub processing_time_ms: u64,
     pub coordination_timestamp: i64,
+    pub slot: u64,
 }
 
 #[event]
 pub struct BatchCoordination {
     pub batch_id: u64,
     pub chain_count: u32,
-    pub processing_time_ms: u64,
-    pub target_met: bool,
+    pub slot: u64,
 }
 
 #[event]

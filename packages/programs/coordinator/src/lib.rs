@@ -10,7 +10,6 @@ use fee_handler::process_fee_collection;
 // Streaming optimization constants
 const MAX_CHAINS_PER_BATCH: usize = 50;
 const MAX_CHAINS_TOTAL: usize = 1000; // Support up to 1000 chains
-const COORDINATION_TARGET_MS: u64 = 400;
 const CHAIN_REGISTRY_SIZE: usize = 10000; // Dynamic chain registry
 
 #[program]
@@ -23,7 +22,7 @@ pub mod coordinator {
     }
 
     pub fn sync_state(ctx: Context<SyncState>, sync_data: StateSyncData) -> Result<()> {
-        let start_time = Clock::get()?.unix_timestamp;
+        let clock = Clock::get()?;
         msg!("Real-time synchronizing state across {} chains", sync_data.chain_states.len());
 
         let sync_account = &mut ctx.accounts.sync_account;
@@ -33,7 +32,7 @@ pub mod coordinator {
         require!(sync_data.chain_states.len() <= MAX_CHAINS_PER_BATCH, CoordinatorError::BatchTooLarge);
 
         // Update sync account with optimized state management
-        sync_account.last_sync_timestamp = Clock::get()?.unix_timestamp;
+        sync_account.last_sync_timestamp = clock.unix_timestamp;
         sync_account.sync_id = sync_data.sync_id;
         sync_account.chain_count = sync_data.chain_states.len() as u32;
         sync_account.is_streaming = true;
@@ -58,7 +57,7 @@ pub mod coordinator {
                     chain_id: chain_state.chain_id,
                     block_number: chain_state.block_number,
                     state_hash: chain_state.state_hash,
-                    sync_timestamp: Clock::get()?.unix_timestamp,
+                    sync_timestamp: clock.unix_timestamp,
                 };
             }
 
@@ -66,42 +65,40 @@ pub mod coordinator {
             msg!("Synchronized chain {} at block {}", chain_state.chain_id, chain_state.block_number);
         }
 
-        let processing_time = Clock::get()?.unix_timestamp - start_time;
-        sync_account.processing_time_ms = (processing_time * 1000) as u64;
+        sync_account.slot = clock.slot;
         sync_account.successfully_synced = successfully_synced;
 
-        // Emit enhanced synchronization event
+        // Latency cannot be measured inside an instruction (the clock does not move
+        // within a transaction); emit the slot so off-chain tools can compute it.
         emit!(StateSynchronized {
             sync_id: sync_data.sync_id,
             chain_count: successfully_synced,
             timestamp: sync_account.last_sync_timestamp,
-            processing_time_ms: (processing_time * 1000) as u64,
             batch_hash: sync_account.batch_hash,
-            target_met: processing_time < (COORDINATION_TARGET_MS as i64 / 1000),
+            slot: clock.slot,
         });
 
-        msg!("Real-time synchronization completed for {} chains in {}ms (target: {}ms)",
-            successfully_synced, processing_time * 1000, COORDINATION_TARGET_MS);
+        msg!("Synchronization recorded for {} chains in slot {}", successfully_synced, clock.slot);
         Ok(())
     }
 
     /// Stream-optimized coordination for unlimited chains
     pub fn coordinate_unlimited_chains(ctx: Context<CoordinateUnlimited>, chains: Vec<ChainSyncInfo>) -> Result<()> {
-        let start_time = Clock::get()?.unix_timestamp;
+        let clock = Clock::get()?;
+        require!(!chains.is_empty(), CoordinatorError::NoChainStates);
         require!(chains.len() <= MAX_CHAINS_TOTAL, CoordinatorError::TooManyChains);
 
         msg!("Coordinating {} chains with unlimited scalability", chains.len());
 
         let coordination_account = &mut ctx.accounts.coordination_account;
-        coordination_account.coordination_id = Clock::get()?.unix_timestamp as u64;
+        coordination_account.coordination_id = clock.unix_timestamp as u64;
         coordination_account.total_chains = chains.len() as u32;
-        coordination_account.start_timestamp = start_time;
+        coordination_account.start_timestamp = clock.unix_timestamp;
+        coordination_account.slot = clock.slot;
 
         // Process chains in streaming batches
         let mut processed_batches = 0u32;
         for chunk in chains.chunks(MAX_CHAINS_PER_BATCH) {
-            let batch_start = Clock::get()?.unix_timestamp;
-
             // Process each batch
             for chain in chunk {
                 // Emit real-time coordination event per chain
@@ -114,15 +111,11 @@ pub mod coordinator {
                 });
             }
 
-            let batch_time = Clock::get()?.unix_timestamp - batch_start;
             processed_batches += 1;
 
-            msg!("Processed batch {} with {} chains in {}ms",
-                processed_batches, chunk.len(), batch_time * 1000);
+            msg!("Processed batch {} with {} chains", processed_batches, chunk.len());
         }
 
-        let total_processing_time = Clock::get()?.unix_timestamp - start_time;
-        coordination_account.processing_time_ms = (total_processing_time * 1000) as u64;
         coordination_account.batches_processed = processed_batches;
 
         // Emit final coordination summary
@@ -130,9 +123,7 @@ pub mod coordinator {
             coordination_id: coordination_account.coordination_id,
             total_chains: chains.len() as u32,
             batches_processed: processed_batches,
-            total_processing_time_ms: (total_processing_time * 1000) as u64,
-            average_time_per_chain_ms: ((total_processing_time * 1000) as u64) / (chains.len() as u64),
-            target_met: total_processing_time < (COORDINATION_TARGET_MS as i64 / 1000),
+            slot: clock.slot,
         });
 
         Ok(())
@@ -144,8 +135,8 @@ pub mod coordinator {
 
         let registry_account = &mut ctx.accounts.registry_account;
         registry_account.chain_id = chain_config.chain_id;
-        registry_account.chain_name = chain_config.name;
-        registry_account.chain_type = chain_config.chain_type;
+        registry_account.chain_name = chain_config.name.clone();
+        registry_account.chain_type = chain_config.chain_type.clone();
         registry_account.is_active = true;
         registry_account.registration_timestamp = Clock::get()?.unix_timestamp;
         registry_account.last_coordination = 0;
@@ -192,7 +183,7 @@ pub struct SyncState<'info> {
         init_if_needed,
         payer = authority,
         space = 8 + SyncStatus::INIT_SPACE,
-        seeds = [b"sync", &sync_data.sync_id.to_le_bytes()],
+        seeds = [b"sync".as_ref(), &sync_data.sync_id.to_le_bytes()],
         bump
     )]
     pub sync_account: Account<'info, SyncStatus>,
@@ -222,7 +213,7 @@ pub struct RegisterChain<'info> {
         init,
         payer = authority,
         space = 8 + ChainRegistry::INIT_SPACE,
-        seeds = [b"chain", &chain_config.chain_id.to_le_bytes()],
+        seeds = [b"chain".as_ref(), &chain_config.chain_id.to_le_bytes()],
         bump
     )]
     pub registry_account: Account<'info, ChainRegistry>,
@@ -297,7 +288,7 @@ pub struct SyncStatus {
     pub last_sync_timestamp: i64,
     pub chain_count: u32,
     pub batch_hash: [u8; 32],
-    pub processing_time_ms: u64,
+    pub slot: u64,
     pub successfully_synced: u32,
     pub is_streaming: bool,
     pub recent_chains: [ChainSyncEntry; MAX_CHAINS_PER_BATCH], // Store recent batch
@@ -313,13 +304,12 @@ pub struct UnlimitedCoordinationState {
     pub coordination_id: u64,
     pub total_chains: u32,
     pub start_timestamp: i64,
-    pub processing_time_ms: u64,
+    pub slot: u64,
     pub batches_processed: u32,
-    pub average_latency_ms: u64,
 }
 
 impl UnlimitedCoordinationState {
-    pub const INIT_SPACE: usize = 8 + 4 + 8 + 8 + 4 + 8; // 40 bytes
+    pub const INIT_SPACE: usize = 8 + 4 + 8 + 8 + 4; // 32 bytes
 }
 
 // Chain registry for dynamic chain management
@@ -332,11 +322,10 @@ pub struct ChainRegistry {
     pub registration_timestamp: i64,
     pub last_coordination: i64,
     pub total_coordinations: u64,
-    pub average_coordination_time_ms: u64,
 }
 
 impl ChainRegistry {
-    pub const INIT_SPACE: usize = 4 + (4 + 32) + 32 + 1 + 8 + 8 + 8 + 8; // ~100 bytes
+    pub const INIT_SPACE: usize = 4 + (4 + 32) + 32 + 1 + 8 + 8 + 8; // ~100 bytes
 }
 
 // Enhanced events for unlimited chain coordination
@@ -345,9 +334,8 @@ pub struct StateSynchronized {
     pub sync_id: u64,
     pub chain_count: u32,
     pub timestamp: i64,
-    pub processing_time_ms: u64,
     pub batch_hash: [u8; 32],
-    pub target_met: bool,
+    pub slot: u64,
 }
 
 #[event]
@@ -364,9 +352,7 @@ pub struct UnlimitedCoordination {
     pub coordination_id: u64,
     pub total_chains: u32,
     pub batches_processed: u32,
-    pub total_processing_time_ms: u64,
-    pub average_time_per_chain_ms: u64,
-    pub target_met: bool,
+    pub slot: u64,
 }
 
 #[event]
@@ -375,14 +361,6 @@ pub struct ChainRegistered {
     pub chain_name: String,
     pub chain_type: ChainType,
     pub registration_timestamp: i64,
-}
-
-#[event]
-pub struct CoordinationBatch {
-    pub batch_id: u64,
-    pub chain_count: u32,
-    pub batch_processing_time_ms: u64,
-    pub cumulative_chains: u32,
 }
 
 // Enhanced custom errors for unlimited coordination
