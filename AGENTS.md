@@ -15,13 +15,15 @@ npm run test:unit      # builds oracle-service, then Jest for sdk and oracle-ser
 # One package
 npm test -w @switchboard/sdk
 npx tsc --noEmit -p packages/services/billing-service
+
+# Anchor programs (CI job "Anchor Programs"; toolchain below)
+cd packages/programs && npm ci --ignore-scripts && anchor build
+anchor test --provider.cluster localnet   # local test validator only; never plain `anchor test`, which targets devnet
 ```
 
 Not in CI yet:
 
 ```sh
-# Anchor programs (needs the Solana CLI and Anchor 0.31.x)
-cd packages/programs && anchor build && anchor test
 # Network-dependent oracle tests (hit public RPCs)
 npm test -w @switchboard/oracle-service -- tests/streaming-oracle.test.ts
 ```
@@ -30,7 +32,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 
 ## Layout
 
-- `packages/programs/`: Anchor workspace. `state-oracle/` (per-chain state accounts, `verify_state`, `coordinate_immediate_state`, batch coordination, treasury), `coordinator/` (`sync_state`, `coordinate_unlimited_chains`, `register_chain`), `test-simple/`. TypeScript tests in `tests/`.
+- `packages/programs/`: Anchor workspace. `state-oracle/` (per-chain state accounts, `verify_state`, `coordinate_immediate_state`, batch coordination, treasury), `coordinator/` (`sync_state`, `coordinate_unlimited_chains`, `register_chain`). TypeScript tests in `tests/`, at least one per instruction.
 - `packages/sdk/`: `Switchboard` client class (`src/index.ts`) and Jest tests.
 - `packages/services/oracle-service/`: `connector-factory.ts` (chain registry), `connectors/evm-connector.ts` (ethers), placeholder `cosmos/near/move` connectors, `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
 - `packages/services/shared/`: auth (JWT, API keys), storage adapters, message bus, service registry, metrics, logging.
@@ -47,6 +49,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 - Unit tests must not make network calls. Mock `fetch`, ethers providers and the Solana `Connection`.
 - Anchor programs: every instruction that writes shared state needs an explicit authority check. `Clock` values are constant within one transaction and have one-second resolution, so they cannot measure latency inside an instruction.
 - Keep GitHub Actions pinned by commit SHA, as in `ci.yml`.
+- Anchor toolchain: Anchor 0.31.1, Solana (Agave) CLI 2.1.0 (platform-tools v1.43, which builds with Cargo 1.79) and Rust 1.97.0 for the host. The versions are pinned in `[toolchain]` in `packages/programs/Anchor.toml` and in the `programs` job of `ci.yml`; change them together. `packages/programs/Cargo.lock` is committed and pinned to crates that Cargo 1.79 can build. After changing dependencies, run `anchor build`; if it fails with ``feature `edition2024` is required``, pin the crate it names to an older release with `cargo update -p <crate> --precise <version>`.
 
 ## Do not touch
 

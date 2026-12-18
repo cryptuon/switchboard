@@ -144,8 +144,8 @@ pub mod coordinator {
 
         let registry_account = &mut ctx.accounts.registry_account;
         registry_account.chain_id = chain_config.chain_id;
-        registry_account.chain_name = chain_config.name;
-        registry_account.chain_type = chain_config.chain_type;
+        registry_account.chain_name = chain_config.name.clone();
+        registry_account.chain_type = chain_config.chain_type.clone();
         registry_account.is_active = true;
         registry_account.registration_timestamp = Clock::get()?.unix_timestamp;
         registry_account.last_coordination = 0;
@@ -192,7 +192,7 @@ pub struct SyncState<'info> {
         init_if_needed,
         payer = authority,
         space = 8 + SyncStatus::INIT_SPACE,
-        seeds = [b"sync", &sync_data.sync_id.to_le_bytes()],
+        seeds = [b"sync".as_ref(), &sync_data.sync_id.to_le_bytes()],
         bump
     )]
     pub sync_account: Account<'info, SyncStatus>,
@@ -222,7 +222,7 @@ pub struct RegisterChain<'info> {
         init,
         payer = authority,
         space = 8 + ChainRegistry::INIT_SPACE,
-        seeds = [b"chain", &chain_config.chain_id.to_le_bytes()],
+        seeds = [b"chain".as_ref(), &chain_config.chain_id.to_le_bytes()],
         bump
     )]
     pub registry_account: Account<'info, ChainRegistry>,

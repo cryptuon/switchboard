@@ -21,11 +21,11 @@ Before you begin, ensure you have the following installed:
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source $HOME/.cargo/env
 
-# Install Solana CLI tools
-sh -c "$(curl -sSfL https://release.solana.com/stable/install)"
+# Install the Solana (Agave) CLI 2.1.0 (the version CI uses; see AGENTS.md)
+sh -c "$(curl -sSfL https://release.anza.xyz/v2.1.0/install)"
 
-# Install Anchor framework
-cargo install --git https://github.com/coral-xyz/anchor --tag v0.28.0 anchor-cli --locked
+# Install the Anchor CLI 0.31.1
+cargo install anchor-cli --version 0.31.1 --locked
 ```
 
 ### Node.js
@@ -81,9 +81,10 @@ switchboard/
 
 1. **For Solana Programs**:
    ```bash
-   cd packages/programs/state-oracle
+   cd packages/programs
+   npm ci --ignore-scripts
    anchor build
-   anchor test
+   anchor test --provider.cluster localnet
    ```
 
 2. **For SDK Development**:
