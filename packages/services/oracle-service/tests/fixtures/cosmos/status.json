@@ -1,0 +1,42 @@
+{
+  "jsonrpc": "2.0",
+  "id": -1,
+  "result": {
+    "node_info": {
+      "protocol_version": {
+        "p2p": "8",
+        "block": "11",
+        "app": "0"
+      },
+      "id": "a1d7a6d5ebdc1c2b4e3f6f9b7c4a2e1d0f9e8d7c",
+      "listen_addr": "tcp://0.0.0.0:26656",
+      "network": "cosmoshub-4",
+      "version": "0.38.12",
+      "channels": "40202122233038606100",
+      "moniker": "fixture-node",
+      "other": {
+        "tx_index": "on",
+        "rpc_address": "tcp://0.0.0.0:26657"
+      }
+    },
+    "sync_info": {
+      "latest_block_hash": "4C1D2A3B5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F80",
+      "latest_app_hash": "9B8A7C6D5E4F30211203F4E5D6C7B8A99A8B7C6D5E4F30211203F4E5D6C7B8A",
+      "latest_block_height": "23000001",
+      "latest_block_time": "2024-11-05T10:20:30.123456789Z",
+      "earliest_block_hash": "",
+      "earliest_app_hash": "",
+      "earliest_block_height": "22000000",
+      "earliest_block_time": "2024-08-20T00:00:00Z",
+      "catching_up": false
+    },
+    "validator_info": {
+      "address": "",
+      "pub_key": {
+        "type": "tendermint/PubKeyEd25519",
+        "value": "9tK9IT+FPdf2qm+5c2qaxi10sWP+3erWTKgftn2PaQM="
+      },
+      "voting_power": "0"
+    }
+  }
+}
