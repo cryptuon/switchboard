@@ -50,9 +50,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # SDK and oracle-service unit tests. streaming-oracle.test.ts is excluded
-      # because it opens live WebSocket connections to public mainnet RPCs;
-      # see the open issue about mocking the EVM connectors.
+      # SDK and oracle-service unit tests. They run offline: RPC, WebSocket and
+      # Solana calls are mocked.
       - name: Run unit tests
         run: npm run test:unit
         env:

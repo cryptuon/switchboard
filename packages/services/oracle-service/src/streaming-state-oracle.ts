@@ -43,6 +43,7 @@ export class StreamingStateOracle extends EventEmitter {
   private eventBuffer: Map<string, ChainStateData[]> = new Map();
   private coordinationQueue: ChainStateData[] = [];
   private lastProcessedTime: number = Date.now();
+  private coordinationInterval: NodeJS.Timeout | null = null;
 
   constructor(config: StreamingOracleConfig) {
     super();
@@ -258,7 +259,8 @@ export class StreamingStateOracle extends EventEmitter {
    * Start background coordination processing loop
    */
   private startCoordinationLoop(): void {
-    setInterval(async () => {
+    this.stopCoordinationLoop();
+    this.coordinationInterval = setInterval(async () => {
       try {
         if (this.coordinationQueue.length > 0) {
           await this.processCoordinationQueue();
@@ -268,6 +270,13 @@ export class StreamingStateOracle extends EventEmitter {
         console.error('❌ Coordination loop error:', error);
       }
     }, 50); // Run every 50ms for sub-400ms latency
+  }
+
+  private stopCoordinationLoop(): void {
+    if (this.coordinationInterval) {
+      clearInterval(this.coordinationInterval);
+      this.coordinationInterval = null;
+    }
   }
 
   /**
@@ -320,6 +329,8 @@ export class StreamingStateOracle extends EventEmitter {
     if (!this.isStreaming) return;
 
     console.log('🛑 Stopping real-time streaming...');
+
+    this.stopCoordinationLoop();
 
     const stopPromises = Object.entries(this.connectors).map(async ([chainName, connector]) => {
       try {
@@ -377,6 +388,9 @@ export class StreamingStateOracle extends EventEmitter {
     solanaConnectionStatus: boolean;
     performanceStatus: 'optimal' | 'degraded' | 'critical';
   }> {
+    // Count streams now rather than at the last coordination tick, which
+    // never runs while streaming is stopped.
+    this.updateStreamMetrics();
     const streamingMetrics = this.getStreamingMetrics();
     const connectedChains = Object.keys(this.connectors);
 
