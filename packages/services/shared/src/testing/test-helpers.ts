@@ -5,7 +5,7 @@
  */
 
 import { Connection } from 'mongoose';
-import { Logger } from '../logging/logger';
+import { Logger, LogLevel } from '../logging/logger';
 import { MetricsCollector } from '../metrics/metrics-collector';
 import { DatabaseConnectionManager } from '../database/connection-manager';
 
@@ -31,7 +31,7 @@ export class TestEnvironment {
   private logger?: Logger;
   private metricsCollector?: MetricsCollector;
 
-  constructor(private config: TestConfig = {}) {}
+  constructor(private config: TestConfig = { database: {} }) {}
 
   /**
    * Setup test environment
@@ -42,10 +42,7 @@ export class TestEnvironment {
     metrics?: MetricsCollector;
   }> {
     // Setup logger
-    this.logger = new Logger('test', {
-      level: this.config.logging?.level || 'error',
-      silent: this.config.logging?.silent !== false
-    });
+    this.logger = new Logger('test', (this.config.logging?.level as LogLevel) || LogLevel.ERROR);
 
     // Setup metrics if enabled
     if (this.config.metrics?.enabled) {
@@ -64,7 +61,7 @@ export class TestEnvironment {
         this.logger,
         // Mock retry manager for tests
         {
-          withRetry: async (operation, _name) => operation()
+          withRetry: async (operation: () => Promise<unknown>, _name: string) => operation()
         } as any,
         this.metricsCollector
       );
@@ -95,8 +92,11 @@ export class TestEnvironment {
 
 /**
  * Mock implementations for testing
+ *
+ * Logger has private members, so a mock can only match its public methods.
+ * child() is left out because it must return a real Logger.
  */
-export class MockLogger implements Logger {
+export class MockLogger implements Omit<Logger, 'child'> {
   private logs: Array<{ level: string; message: string; context?: any }> = [];
 
   debug(message: string, context?: any): void {
@@ -128,6 +128,14 @@ export class MockLogger implements Logger {
       level: 'info',
       message: 'Blockchain Operation',
       context: { operation, networkName, success }
+    });
+  }
+
+  databaseOperation(operation: string, table: string, success: boolean): void {
+    this.logs.push({
+      level: success ? 'debug' : 'error',
+      message: 'Database Operation',
+      context: { operation, table, success }
     });
   }
 
