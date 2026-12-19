@@ -237,11 +237,12 @@ export class AuthMiddleware {
         next();
 
       } catch (error) {
-        this.logger.warn('Authentication failed', error, {
+        this.logger.warn('Authentication failed', {
           ip: req.ip,
           userAgent: req.get('User-Agent'),
           path: req.path,
-          method: req.method
+          method: req.method,
+          error: error instanceof Error ? error.message : String(error)
         });
 
         this.metricsCollector?.recordHttpRequest(
