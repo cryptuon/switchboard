@@ -1,0 +1,28 @@
+{
+  "jsonrpc": "2.0",
+  "result": {
+    "chain_id": "mainnet",
+    "latest_protocol_version": 73,
+    "protocol_version": 73,
+    "rpc_addr": "0.0.0.0:3030",
+    "sync_info": {
+      "earliest_block_hash": "4uAWkbEHSWbJ6Bn6S6bAeXEU4sEVx2WFTnyEGVVL3oz7",
+      "earliest_block_height": 187000000,
+      "earliest_block_time": "2025-02-09T00:00:00.000000000Z",
+      "epoch_id": "8mbjAkzwPNAyRm6sMbPAMWdbmNMpjxt5tEHAaqrAsbac",
+      "epoch_start_height": 187300000,
+      "latest_block_hash": "6RWmTYhXCzjMjoY3Mz1rfFcnBm8E6XeDDbFEPUA4sv1w",
+      "latest_block_height": 187310138,
+      "latest_state_root": "2u1HvzDgEgzEhvTrzVBJ7sDTkLBXaPrFZsbUBM6nvVRu",
+      "latest_block_time": "2025-02-11T06:09:37.539033760Z",
+      "syncing": false
+    },
+    "validator_account_id": null,
+    "version": {
+      "build": "2.4.0",
+      "rustc_version": "1.82.0",
+      "version": "2.4.0"
+    }
+  },
+  "id": "dontcare"
+}
