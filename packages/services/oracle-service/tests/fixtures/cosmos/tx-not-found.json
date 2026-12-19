@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": -1,
+  "error": {
+    "code": -32603,
+    "message": "Internal error",
+    "data": "tx (7E814DB5D4915735AAACD7B38BAE9514D42DBB93C7FF98CBE7DCA18788FF3C83) not found"
+  }
+}

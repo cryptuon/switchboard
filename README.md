@@ -38,7 +38,7 @@ See **[ROADMAP.md](ROADMAP.md)** for the vision, milestones, and the cheapest pa
 
 - **Solana coordinator programs** (Anchor 0.31): `state-oracle` and `coordinator` store reported per-chain state and emit events
 - **EVM reader**: one ethers-based connector for any EVM chain ID in the registry (39 EVM entries, some for chains or testnets that have since shut down, #4)
-- **Non-EVM connectors**: NEAR is read over its JSON-RPC; Cosmos and Sui/Aptos are placeholders that return random data, not real chain reads (#4)
+- **Non-EVM connectors**: Cosmos SDK chains are read over CometBFT RPC and NEAR over its JSON-RPC; Sui/Aptos are placeholders that return random data, not real chain reads (#4)
 - **TypeScript SDK** with deploy, track and metrics calls against the API service
 - **Storage adapters** for MongoDB, PostgreSQL, ClickHouse and DuckDB in `services/shared`
 - **Auth**: JWT issuing and verification; API-key lookup is not implemented yet (#8)
@@ -163,7 +163,7 @@ See [AGENTS.md](AGENTS.md) for details. The integration, e2e and performance Jes
 
 **Coordinator:** Solana (Anchor programs, devnet IDs in `packages/programs/Anchor.toml`).
 
-**Non-EVM:** NEAR (mainnet and testnet) is read over its JSON-RPC. Cosmos SDK chains, Sui and Aptos are planned; their current connectors are placeholders (#4).
+**Non-EVM:** Cosmos SDK chains (Cosmos Hub, Terra, Celestia) are read over CometBFT RPC, and NEAR (mainnet and testnet) over its JSON-RPC. Sui and Aptos are planned; their current connectors are placeholders (#4).
 
 > **Coordination, not oracle feeds.** Solana here is the coordination clock that every destination watches — this is state synchronization, not the Solana price-oracle product of the same name.
 
