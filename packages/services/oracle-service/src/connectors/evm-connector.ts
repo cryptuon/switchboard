@@ -21,14 +21,30 @@ import {
 } from './base-connector';
 import { ethers } from 'ethers';
 
+type ProviderListener = (...args: any[]) => void;
+
+interface LiveSubscription {
+  event: ethers.ProviderEvent;
+  listener: ProviderListener;
+}
+
+const RECONNECT_BASE_DELAY_MS = 1_000;
+const RECONNECT_MAX_DELAY_MS = 30_000;
+const BLOCK_TIMESTAMP_CACHE_SIZE = 256;
+
 export class EVMConnector extends BaseConnector {
   private provider: ethers.JsonRpcProvider | null = null;
   private wsProvider: ethers.WebSocketProvider | null = null;
   private isConnected = false;
-  private blockSubscriptions = new Map<string, BlockStreamCallback>();
-  private txSubscriptions = new Map<string, TransactionStreamCallback>();
-  private eventSubscriptions = new Map<string, EventStreamCallback>();
-  private stateChangeSubscriptions = new Map<string, StateChangeCallback>();
+  // ethers listener for each subscription id, so `unsubscribe` can call
+  // `off` and a reconnect can re-attach it to the new provider.
+  private liveSubscriptions = new Map<string, LiveSubscription>();
+  // A state-change subscription is backed by a block subscription.
+  private stateChangeBlockSubscriptions = new Map<string, string>();
+  private blockTimestamps = new Map<number, Promise<number>>();
+  private reconnectAttempts = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private isDisconnecting = false;
 
   constructor(config: ChainConnectorConfig) {
     super(config);
@@ -38,6 +54,7 @@ export class EVMConnector extends BaseConnector {
   async connect(): Promise<void> {
     try {
       console.log(`[${this.config.chainName}] Connecting to EVM network...`);
+      this.isDisconnecting = false;
 
       // Create HTTP provider for standard RPC calls
       this.provider = new ethers.JsonRpcProvider(this.config.rpcUrl);
@@ -45,18 +62,7 @@ export class EVMConnector extends BaseConnector {
       // Create WebSocket provider for real-time subscriptions
       const wsUrl = this.convertToWebSocketUrl(this.config.rpcUrl);
       if (wsUrl) {
-        this.wsProvider = new ethers.WebSocketProvider(wsUrl);
-
-        // Set up WebSocket error handling
-        const ws = this.wsProvider.websocket as any;
-        ws.on('error', (error: any) => {
-          console.error(`[${this.config.chainName}] WebSocket error:`, error);
-        });
-
-        ws.on('close', () => {
-          console.warn(`[${this.config.chainName}] WebSocket connection closed, attempting reconnect...`);
-          this.reconnectWebSocket();
-        });
+        this.wsProvider = this.createWebSocketProvider(wsUrl);
       }
 
       // Test connection
@@ -77,8 +83,23 @@ export class EVMConnector extends BaseConnector {
   }
 
   async disconnect(): Promise<void> {
+    this.isDisconnecting = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
     // Stop all streaming subscriptions
     await this.stopStreaming();
+
+    // stopStreaming() does nothing unless startStreaming() was called, so
+    // remove any listeners that are still attached.
+    for (const subscriptionId of Array.from(this.stateChangeBlockSubscriptions.keys())) {
+      await this.unsubscribe(subscriptionId);
+    }
+    for (const subscriptionId of Array.from(this.liveSubscriptions.keys())) {
+      await this.unsubscribe(subscriptionId);
+    }
 
     // Close WebSocket connection
     if (this.wsProvider) {
@@ -213,7 +234,7 @@ export class EVMConnector extends BaseConnector {
     const __subscriptionId = `block_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
     try {
-      this.wsProvider.on('block', async (blockNumber: number) => {
+      await this.attachListener(__subscriptionId, 'block', async (blockNumber: number) => {
         try {
           const blockData = await this.getBlockByNumber(blockNumber);
           await callback(blockData);
@@ -222,7 +243,6 @@ export class EVMConnector extends BaseConnector {
         }
       });
 
-      this.blockSubscriptions.set(__subscriptionId, callback);
       this.addSubscription(__subscriptionId);
 
       console.log(`[${this.config.chainName}] ✅ Subscribed to real-time blocks (${__subscriptionId})`);
@@ -241,7 +261,7 @@ export class EVMConnector extends BaseConnector {
 
     try {
       // Subscribe to pending transactions
-      this.wsProvider.on('pending', async (txHash: string) => {
+      await this.attachListener(__subscriptionId, 'pending', async (txHash: string) => {
         try {
           const txData = await this.getTransaction(txHash);
           await callback(txData);
@@ -250,7 +270,6 @@ export class EVMConnector extends BaseConnector {
         }
       });
 
-      this.txSubscriptions.set(__subscriptionId, callback);
       this.addSubscription(__subscriptionId);
 
       console.log(`[${this.config.chainName}] ✅ Subscribed to real-time transactions (${__subscriptionId})`);
@@ -269,23 +288,31 @@ export class EVMConnector extends BaseConnector {
 
     try {
       // Create filter for events
-      const filter: any = __contractAddresses?.length
+      const filter: ethers.EventFilter = __contractAddresses?.length
         ? { address: __contractAddresses }
         : {}; // Listen to all events if no specific contracts
 
-      this.wsProvider.on(filter, async (log: any) => {
+      if (!__contractAddresses?.length) {
+        console.warn(
+          `[${this.config.chainName}] subscribeToEvents without contract addresses receives every log on the chain; ` +
+          'pass contractAddresses to limit RPC traffic.'
+        );
+      }
+
+      await this.attachListener(__subscriptionId, filter, async (log: ethers.Log) => {
         try {
           const eventData: EventData = {
-            eventId: `${log.transactionHash}_${log.logIndex}`,
+            eventId: `${log.transactionHash}_${log.index}`,
             contractAddress: log.address,
             eventName: 'Unknown', // Would need ABI to decode
             eventSignature: log.topics[0] || '',
             blockNumber: log.blockNumber,
             transactionHash: log.transactionHash,
-            logIndex: log.logIndex,
-            timestamp: Date.now(), // Would get from block
+            logIndex: log.index,
+            // Block time in seconds, the same unit as BlockData.timestamp
+            timestamp: await this.getBlockTimestamp(log.blockNumber),
             data: log.data ? { raw: log.data } : {},
-            topics: log.topics || []
+            topics: [...(log.topics || [])]
           };
 
           await callback(eventData);
@@ -294,7 +321,6 @@ export class EVMConnector extends BaseConnector {
         }
       });
 
-      this.eventSubscriptions.set(__subscriptionId, callback);
       this.addSubscription(__subscriptionId);
 
       console.log(`[${this.config.chainName}] ✅ Subscribed to real-time events (${__subscriptionId})`);
@@ -309,7 +335,7 @@ export class EVMConnector extends BaseConnector {
 
     try {
       // Subscribe to blocks and aggregate state changes
-      await this.subscribeToBlocks(async (blockData) => {
+      const blockSubscriptionId = await this.subscribeToBlocks(async (blockData) => {
         try {
           const stateChange: ChainStateData = {
             chainId: this.config.chainId,
@@ -327,7 +353,7 @@ export class EVMConnector extends BaseConnector {
         }
       });
 
-      this.stateChangeSubscriptions.set(__subscriptionId, callback);
+      this.stateChangeBlockSubscriptions.set(__subscriptionId, blockSubscriptionId);
       this.addSubscription(__subscriptionId);
 
       console.log(`[${this.config.chainName}] ✅ Subscribed to real-time state changes (${__subscriptionId})`);
@@ -339,11 +365,21 @@ export class EVMConnector extends BaseConnector {
 
   async unsubscribe(___subscriptionId: string): Promise<void> {
     try {
-      // Remove from appropriate subscription map
-      this.blockSubscriptions.delete(___subscriptionId);
-      this.txSubscriptions.delete(___subscriptionId);
-      this.eventSubscriptions.delete(___subscriptionId);
-      this.stateChangeSubscriptions.delete(___subscriptionId);
+      // A state-change subscription owns a block subscription
+      const blockSubscriptionId = this.stateChangeBlockSubscriptions.get(___subscriptionId);
+      if (blockSubscriptionId) {
+        this.stateChangeBlockSubscriptions.delete(___subscriptionId);
+        await this.unsubscribe(blockSubscriptionId);
+      }
+
+      // Drop it from the map first so a reconnect cannot re-attach it
+      const live = this.liveSubscriptions.get(___subscriptionId);
+      if (live) {
+        this.liveSubscriptions.delete(___subscriptionId);
+        if (this.wsProvider) {
+          await this.wsProvider.off(live.event, live.listener);
+        }
+      }
 
       this.removeSubscription(___subscriptionId);
 
@@ -379,23 +415,107 @@ export class EVMConnector extends BaseConnector {
     }
   }
 
+  private createWebSocketProvider(wsUrl: string): ethers.WebSocketProvider {
+    const provider = new ethers.WebSocketProvider(wsUrl);
+
+    // Set up WebSocket error handling
+    const ws = provider.websocket as any;
+    ws.on('open', () => {
+      if (provider === this.wsProvider) {
+        this.reconnectAttempts = 0;
+      }
+    });
+
+    ws.on('error', (error: any) => {
+      console.error(`[${this.config.chainName}] WebSocket error:`, error);
+    });
+
+    ws.on('close', () => {
+      // Ignore sockets that were replaced or closed by disconnect()
+      if (provider !== this.wsProvider || this.isDisconnecting) {
+        return;
+      }
+      console.warn(`[${this.config.chainName}] WebSocket connection closed, attempting reconnect...`);
+      this.scheduleReconnect();
+    });
+
+    return provider;
+  }
+
+  private async attachListener(
+    subscriptionId: string,
+    event: ethers.ProviderEvent,
+    listener: ProviderListener
+  ): Promise<void> {
+    await this.wsProvider!.on(event, listener);
+    this.liveSubscriptions.set(subscriptionId, { event, listener });
+  }
+
+  private scheduleReconnect(): void {
+    if (this.reconnectTimer || this.isDisconnecting) {
+      return;
+    }
+
+    // Bounded exponential backoff: 1s, 2s, 4s, ... up to 30s
+    const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts, RECONNECT_MAX_DELAY_MS);
+    this.reconnectAttempts++;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.reconnectWebSocket();
+    }, delay);
+  }
+
   private async reconnectWebSocket(): Promise<void> {
+    const wsUrl = this.convertToWebSocketUrl(this.config.rpcUrl);
+    if (!wsUrl || this.isDisconnecting) {
+      return;
+    }
+
+    console.log(`[${this.config.chainName}] Attempting WebSocket reconnection (attempt ${this.reconnectAttempts})...`);
+
+    const oldProvider = this.wsProvider;
     try {
-      console.log(`[${this.config.chainName}] Attempting WebSocket reconnection...`);
+      const newProvider = this.createWebSocketProvider(wsUrl);
+      this.wsProvider = newProvider;
 
-      if (this.wsProvider) {
-        await this.wsProvider.destroy();
+      // Re-attach every live subscription to the new provider
+      for (const { event, listener } of this.liveSubscriptions.values()) {
+        await newProvider.on(event, listener);
       }
 
-      const wsUrl = this.convertToWebSocketUrl(this.config.rpcUrl);
-      if (wsUrl) {
-        this.wsProvider = new ethers.WebSocketProvider(wsUrl);
-        console.log(`[${this.config.chainName}] ✅ WebSocket reconnected`);
-      }
+      console.log(
+        `[${this.config.chainName}] ✅ WebSocket reconnected, ${this.liveSubscriptions.size} subscription(s) restored`
+      );
     } catch (error: any) {
       console.error(`[${this.config.chainName}] WebSocket reconnection failed:`, error);
-      // Will retry on next event
+      this.scheduleReconnect();
     }
+
+    if (oldProvider && oldProvider !== this.wsProvider) {
+      try {
+        await oldProvider.destroy();
+      } catch (error: any) {
+        console.warn(`[${this.config.chainName}] Failed to destroy old WebSocket provider:`, error);
+      }
+    }
+  }
+
+  private getBlockTimestamp(blockNumber: number): Promise<number> {
+    let timestamp = this.blockTimestamps.get(blockNumber);
+    if (!timestamp) {
+      timestamp = this.getBlockByNumber(blockNumber).then(block => block.timestamp);
+      // Forget failed lookups so the next event for this block retries
+      timestamp.catch(() => this.blockTimestamps.delete(blockNumber));
+      this.blockTimestamps.set(blockNumber, timestamp);
+
+      if (this.blockTimestamps.size > BLOCK_TIMESTAMP_CACHE_SIZE) {
+        const oldest = this.blockTimestamps.keys().next().value;
+        if (oldest !== undefined) {
+          this.blockTimestamps.delete(oldest);
+        }
+      }
+    }
+    return timestamp;
   }
 
   // Helper methods
