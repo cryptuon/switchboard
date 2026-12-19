@@ -10,15 +10,22 @@ import {
   Transaction,
   Keypair,
   TransactionInstruction,
-  SystemProgram,
-  SYSVAR_RENT_PUBKEY
+  SendOptions
 } from '@solana/web3.js';
-import { web3, BN } from '@coral-xyz/anchor';
+import { BN, Program, Provider, web3 } from '@coral-xyz/anchor';
 import { ChainStateData } from './connectors/base-connector';
+import stateOracleIdl from './idl/state_oracle.json';
+import coordinatorIdl from './idl/coordinator.json';
+import type { StateOracle } from './idl/state_oracle';
+import type { Coordinator } from './idl/coordinator';
 
-// Program IDs (these would be the actual deployed program IDs)
-const STATE_ORACLE_PROGRAM_ID = new PublicKey('F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn');
-const COORDINATOR_PROGRAM_ID = new PublicKey('CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP');
+// Program IDs declared in packages/programs (declare_id!) and recorded in the IDLs
+const STATE_ORACLE_PROGRAM_ID = new PublicKey(stateOracleIdl.address);
+const COORDINATOR_PROGRAM_ID = new PublicKey(coordinatorIdl.address);
+
+// sync_state is called with at most this many chains, which keeps the
+// transaction well under Solana's 1232-byte limit.
+const MAX_CHAINS_PER_SYNC = 10;
 
 export interface SolanaIntegrationConfig {
   connection: Connection;
@@ -32,6 +39,8 @@ export class SolanaIntegration {
   private payerKeypair: Keypair;
   private stateOracleProgramId: PublicKey;
   private coordinatorProgramId: PublicKey;
+  private stateOracleProgram: Program<StateOracle>;
+  private coordinatorProgram: Program<Coordinator>;
   private coordinationMetrics: {
     totalCoordinations: number;
     averageLatency: number;
@@ -44,6 +53,22 @@ export class SolanaIntegration {
     this.payerKeypair = config.payerKeypair;
     this.stateOracleProgramId = config.stateOracleProgramId || STATE_ORACLE_PROGRAM_ID;
     this.coordinatorProgramId = config.coordinatorProgramId || COORDINATOR_PROGRAM_ID;
+
+    // The programs are only used to build instructions; signing and sending
+    // stay in sendAndConfirm, so a read-only provider is enough.
+    const provider: Provider = {
+      connection: this.connection,
+      publicKey: this.payerKeypair.publicKey
+    };
+    this.stateOracleProgram = new Program<StateOracle>(
+      { ...(stateOracleIdl as StateOracle), address: this.stateOracleProgramId.toBase58() },
+      provider
+    );
+    this.coordinatorProgram = new Program<Coordinator>(
+      { ...(coordinatorIdl as Coordinator), address: this.coordinatorProgramId.toBase58() },
+      provider
+    );
+
     this.coordinationMetrics = {
       totalCoordinations: 0,
       averageLatency: 0,
@@ -79,70 +104,8 @@ export class SolanaIntegration {
    * Store individual chain state in State Oracle Program
    */
   private async storeChainState(chainState: ChainStateData): Promise<string> {
-    // Generate state account PDA
-    const [stateAccount] = await PublicKey.findProgramAddress(
-      [
-        Buffer.from('state'),
-        new BN(chainState.chainId).toArrayLike(Buffer, 'le', 4)
-      ],
-      this.stateOracleProgramId
-    );
-
-    // Convert chain state data to program format
-    const chainStateData = {
-      chainId: chainState.chainId,
-      blockNumber: new BN(chainState.blockData.blockNumber),
-      blockHash: this.stringToBytes32(chainState.blockData.blockHash),
-      timestamp: new BN(chainState.blockData.timestamp),
-    };
-
-    // Create instruction data
-    const instructionData = Buffer.concat([
-      Buffer.from([0]), // verify_state instruction discriminator
-      this.serializeChainStateData(chainStateData),
-      new BN(chainState.chainId).toArrayLike(Buffer, 'le', 4)
-    ]);
-
-    // Create instruction
-    const instruction = new TransactionInstruction({
-      keys: [
-        {
-          pubkey: stateAccount,
-          isSigner: false,
-          isWritable: true
-        },
-        {
-          pubkey: this.payerKeypair.publicKey,
-          isSigner: true,
-          isWritable: true
-        },
-        {
-          pubkey: SystemProgram.programId,
-          isSigner: false,
-          isWritable: false
-        },
-        {
-          pubkey: SYSVAR_RENT_PUBKEY,
-          isSigner: false,
-          isWritable: false
-        }
-      ],
-      programId: this.stateOracleProgramId,
-      data: instructionData
-    });
-
-    // Create and send transaction
-    const transaction = new Transaction().add(instruction);
-    const signature = await this.connection.sendTransaction(
-      transaction,
-      [this.payerKeypair],
-      { skipPreflight: false, preflightCommitment: 'confirmed' }
-    );
-
-    // Wait for confirmation
-    await this.connection.confirmTransaction(signature, 'confirmed');
-
-    return signature;
+    const instruction = await this.buildVerifyStateInstruction(chainState);
+    return this.sendAndConfirm(instruction, { skipPreflight: false, preflightCommitment: 'confirmed' });
   }
 
   /**
@@ -151,77 +114,60 @@ export class SolanaIntegration {
   async coordinateStateSynchronization(stateData: ChainStateData[]): Promise<string> {
     console.log(`🔄 Coordinating state synchronization for ${stateData.length} chains...`);
 
-    // Generate sync account PDA
     const syncId = Date.now(); // Use timestamp as sync ID
-    const [syncAccount] = await PublicKey.findProgramAddress(
-      [
-        Buffer.from('sync'),
-        new BN(syncId).toArrayLike(Buffer, 'le', 8)
-      ],
-      this.coordinatorProgramId
-    );
-
-    // Prepare chain states for coordinator
-    const chainStates = stateData.map(state => ({
-      chainId: state.chainId,
-      blockNumber: new BN(state.blockData.blockNumber),
-      blockHash: this.stringToBytes32(state.blockData.blockHash),
-      timestamp: new BN(state.blockData.timestamp)
-    }));
-
-    // Create sync data
-    const syncData = {
-      syncId: new BN(syncId),
-      chainStates: chainStates.slice(0, 10) // Limit to 10 chains as per program constraint
-    };
-
-    // Create instruction data
-    const instructionData = Buffer.concat([
-      Buffer.from([1]), // sync_state instruction discriminator
-      this.serializeSyncData(syncData)
-    ]);
-
-    // Create instruction
-    const instruction = new TransactionInstruction({
-      keys: [
-        {
-          pubkey: syncAccount,
-          isSigner: false,
-          isWritable: true
-        },
-        {
-          pubkey: this.payerKeypair.publicKey,
-          isSigner: true,
-          isWritable: true
-        },
-        {
-          pubkey: SystemProgram.programId,
-          isSigner: false,
-          isWritable: false
-        },
-        {
-          pubkey: SYSVAR_RENT_PUBKEY,
-          isSigner: false,
-          isWritable: false
-        }
-      ],
-      programId: this.coordinatorProgramId,
-      data: instructionData
+    const instruction = await this.buildSyncStateInstruction(syncId, stateData);
+    const signature = await this.sendAndConfirm(instruction, {
+      skipPreflight: false,
+      preflightCommitment: 'confirmed'
     });
-
-    // Create and send transaction
-    const transaction = new Transaction().add(instruction);
-    const signature = await this.connection.sendTransaction(
-      transaction,
-      [this.payerKeypair],
-      { skipPreflight: false, preflightCommitment: 'confirmed' }
-    );
-
-    // Wait for confirmation
-    await this.connection.confirmTransaction(signature, 'confirmed');
 
     console.log(`✅ State synchronization coordinated: ${signature}`);
     return signature;
+  }
+
+  /**
+   * Build the state_oracle verify_state instruction from the program IDL
+   */
+  async buildVerifyStateInstruction(chainState: ChainStateData): Promise<TransactionInstruction> {
+    return this.stateOracleProgram.methods
+      .verifyState(this.toProgramChainState(chainState), chainState.chainId)
+      .accountsPartial({
+        stateAccount: this.stateAccountAddress(chainState.chainId),
+        authority: this.payerKeypair.publicKey
+      })
+      .instruction();
+  }
+
+  /**
+   * Build the coordinator sync_state instruction from the program IDL
+   */
+  async buildSyncStateInstruction(syncId: number, stateData: ChainStateData[]): Promise<TransactionInstruction> {
+    const chainStates = stateData.slice(0, MAX_CHAINS_PER_SYNC).map(state => ({
+      chainId: state.chainId,
+      blockNumber: new BN(state.blockData.blockNumber),
+      stateHash: Array.from(this.toFixedBytes(this.blockHashBytes(state.blockData.blockHash), 32))
+    }));
+
+    return this.coordinatorProgram.methods
+      .syncState({ syncId: new BN(syncId), chainStates })
+      .accountsPartial({
+        syncAccount: this.syncAccountAddress(syncId),
+        authority: this.payerKeypair.publicKey
+      })
+      .instruction();
+  }
+
+  /**
+   * Build the state_oracle coordinate_immediate_state instruction from the program IDL
+   */
+  async buildCoordinateImmediateStateInstruction(stateChange: ChainStateData): Promise<TransactionInstruction> {
+    return this.stateOracleProgram.methods
+      .coordinateImmediateState(this.toProgramChainState(stateChange))
+      .accountsPartial({
+        stateAccount: this.stateAccountAddress(stateChange.chainId),
+        authority: this.payerKeypair.publicKey
+      })
+      .instruction();
   }
 
   /**
@@ -290,54 +236,78 @@ export class SolanaIntegration {
     }
   }
 
-  // Helper methods for data serialization
+  // Helpers
 
-  private stringToBytes32(str: string): number[] {
-    // Convert hex string to bytes32
-    const hex = str.startsWith('0x') ? str.slice(2) : str;
-    const bytes = [];
-
-    for (let i = 0; i < 64; i += 2) {
-      if (i < hex.length) {
-        bytes.push(parseInt(hex.substr(i, 2), 16));
-      } else {
-        bytes.push(0);
-      }
-    }
-
-    return bytes.slice(0, 32); // Ensure exactly 32 bytes
+  private stateAccountAddress(chainId: number): PublicKey {
+    const [stateAccount] = PublicKey.findProgramAddressSync(
+      [Buffer.from('state'), new BN(chainId).toArrayLike(Buffer, 'le', 4)],
+      this.stateOracleProgramId
+    );
+    return stateAccount;
   }
 
-  private serializeChainStateData(chainStateData: any): Buffer {
-    // Simplified serialization - in production would use proper Borsh serialization
-    const buffers = [
-      new BN(chainStateData.chainId).toArrayLike(Buffer, 'le', 4),
-      chainStateData.blockNumber.toArrayLike(Buffer, 'le', 8),
-      Buffer.from(chainStateData.blockHash),
-      chainStateData.timestamp.toArrayLike(Buffer, 'le', 8)
-    ];
-
-    return Buffer.concat(buffers);
+  private syncAccountAddress(syncId: number): PublicKey {
+    const [syncAccount] = PublicKey.findProgramAddressSync(
+      [Buffer.from('sync'), new BN(syncId).toArrayLike(Buffer, 'le', 8)],
+      this.coordinatorProgramId
+    );
+    return syncAccount;
   }
 
-  private serializeSyncData(syncData: any): Buffer {
-    // Simplified serialization for sync data
-    const buffers = [
-      syncData.syncId.toArrayLike(Buffer, 'le', 8),
-      Buffer.from([syncData.chainStates.length]) // Number of chain states
-    ];
+  /**
+   * Map connector data to the program's ChainStateData struct. Transactions
+   * are not sent: the service stores block-level state only.
+   */
+  private toProgramChainState(chainState: ChainStateData) {
+    return {
+      chainId: chainState.chainId,
+      blockNumber: new BN(chainState.blockData.blockNumber),
+      blockHash: this.blockHashBytes(chainState.blockData.blockHash),
+      timestamp: new BN(chainState.blockData.timestamp),
+      transactions: []
+    };
+  }
 
-    // Add each chain state
-    for (const chainState of syncData.chainStates) {
-      buffers.push(
-        new BN(chainState.chainId).toArrayLike(Buffer, 'le', 4),
-        chainState.blockNumber.toArrayLike(Buffer, 'le', 8),
-        Buffer.from(chainState.blockHash),
-        chainState.timestamp.toArrayLike(Buffer, 'le', 8)
-      );
+  /**
+   * Hex block hashes (EVM) become their raw bytes; anything else is sent as UTF-8.
+   */
+  private blockHashBytes(blockHash: string): Buffer {
+    const hex = blockHash.startsWith('0x') ? blockHash.slice(2) : blockHash;
+    if (hex.length > 0 && hex.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(hex)) {
+      return Buffer.from(hex, 'hex');
+    }
+    return Buffer.from(blockHash, 'utf8');
+  }
+
+  private toFixedBytes(bytes: Buffer, length: number): Buffer {
+    const fixed = Buffer.alloc(length);
+    bytes.copy(fixed, 0, 0, Math.min(bytes.length, length));
+    return fixed;
+  }
+
+  /**
+   * Sign, send and wait for `confirmed`. Throws if the transaction failed on chain.
+   */
+  private async sendAndConfirm(instruction: TransactionInstruction, options: SendOptions): Promise<string> {
+    const { blockhash, lastValidBlockHeight } = await this.connection.getLatestBlockhash('confirmed');
+    const transaction = new Transaction({
+      feePayer: this.payerKeypair.publicKey,
+      blockhash,
+      lastValidBlockHeight
+    }).add(instruction);
+    transaction.sign(this.payerKeypair);
+
+    const signature = await this.connection.sendRawTransaction(transaction.serialize(), options);
+    const confirmation = await this.connection.confirmTransaction(
+      { signature, blockhash, lastValidBlockHeight },
+      'confirmed'
+    );
+
+    if (confirmation.value.err) {
+      throw new Error(`Transaction ${signature} failed: ${JSON.stringify(confirmation.value.err)}`);
     }
 
-    return Buffer.concat(buffers);
+    return signature;
   }
 
   /**
@@ -351,47 +321,20 @@ export class SolanaIntegration {
     const startTime = Date.now();
 
     try {
-      // Fast-track single state coordination
-      const [stateAccount] = await PublicKey.findProgramAddress(
-        [
-          Buffer.from('state'),
-          new BN(stateChange.chainId).toArrayLike(Buffer, 'le', 4)
-        ],
-        this.stateOracleProgramId
-      );
+      const instruction = await this.buildCoordinateImmediateStateInstruction(stateChange);
 
-      // Optimized instruction for real-time processing
-      const instruction = new TransactionInstruction({
-        keys: [
-          { pubkey: stateAccount, isSigner: false, isWritable: true },
-          { pubkey: this.payerKeypair.publicKey, isSigner: true, isWritable: true },
-          { pubkey: SystemProgram.programId, isSigner: false, isWritable: false }
-        ],
-        programId: this.stateOracleProgramId,
-        data: this.serializeChainStateData({
-          chainId: stateChange.chainId,
-          blockNumber: new BN(stateChange.blockData.blockNumber),
-          blockHash: this.stringToBytes32(stateChange.blockData.blockHash),
-          timestamp: new BN(stateChange.blockData.timestamp)
-        })
+      // Preflight is skipped for speed, so wait for confirmation to learn
+      // whether the program accepted the update.
+      const signature = await this.sendAndConfirm(instruction, {
+        skipPreflight: true,
+        preflightCommitment: 'processed',
+        maxRetries: 3
       });
-
-      // Send with optimized commitment level for speed
-      const transaction = new Transaction().add(instruction);
-      const signature = await this.connection.sendTransaction(
-        transaction,
-        [this.payerKeypair],
-        {
-          skipPreflight: true, // Skip for speed
-          preflightCommitment: 'processed', // Fastest commitment
-          maxRetries: 3
-        }
-      );
 
       const latency = Date.now() - startTime;
       this.updateCoordinationMetrics(latency, true);
 
-      console.log(`⚡ Immediate coordination completed in ${latency}ms: ${signature.slice(0, 8)}...`);
+      console.log(`⚡ Immediate coordination confirmed in ${latency}ms: ${signature.slice(0, 8)}...`);
       return signature;
 
     } catch (error) {

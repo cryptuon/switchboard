@@ -22,8 +22,6 @@ Not in CI yet:
 ```sh
 # Anchor programs (needs the Solana CLI and Anchor 0.31.x)
 cd packages/programs && anchor build && anchor test
-# Network-dependent oracle tests (hit public RPCs)
-npm test -w @switchboard/oracle-service -- tests/streaming-oracle.test.ts
 ```
 
 Cross-package imports resolve to each package's `dist/`, so build `oracle-service` and `services-shared` (`npm run build:core`) before type-checking or testing packages that import them.
@@ -32,7 +30,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 
 - `packages/programs/`: Anchor workspace. `state-oracle/` (per-chain state accounts, `verify_state`, `coordinate_immediate_state`, batch coordination, treasury), `coordinator/` (`sync_state`, `coordinate_unlimited_chains`, `register_chain`), `test-simple/`. TypeScript tests in `tests/`.
 - `packages/sdk/`: `Switchboard` client class (`src/index.ts`) and Jest tests.
-- `packages/services/oracle-service/`: `connector-factory.ts` (chain registry), `connectors/evm-connector.ts` (ethers), placeholder `cosmos/near/move` connectors, `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
+- `packages/services/oracle-service/`: `connector-factory.ts` (chain registry), `connectors/evm-connector.ts` (ethers), `connectors/near-connector.ts` (NEAR JSON-RPC over `fetch`), placeholder `cosmos/move` connectors, `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
 - `packages/services/shared/`: auth (JWT, API keys), storage adapters, message bus, service registry, metrics, logging.
 - `packages/services/{api,billing,billing-service,core-engine,customer-api,fee-oracle,sync-service}/`: services. Only `billing-service`, `fee-oracle` and `sync-service` type-check today.
 - `packages/services/state-oracle-service/`: older prototype with an SPV verifier; not a workspace package.

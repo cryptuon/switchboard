@@ -8,7 +8,9 @@ import { StreamingStateOracle } from '../src/streaming-state-oracle';
 import { PerformanceMonitor } from '../src/performance-monitor';
 import { Connection } from '@solana/web3.js';
 
-// Mock the Solana connection
+// Everything this suite talks to is mocked, so it runs offline: no RPC,
+// WebSocket or Solana calls leave the process.
+
 // Keep the real module (Anchor needs SystemProgram, PublicKey, ...) and only
 // replace Connection so no network calls are made.
 jest.mock('@solana/web3.js', () => ({
@@ -18,6 +20,104 @@ jest.mock('@solana/web3.js', () => ({
   }))
 }));
 
+// Solana coordination is covered by its own tests; here it only has to succeed.
+jest.mock('../src/solana-integration', () => ({
+  SolanaIntegration: {
+    createTestConnection: jest.fn(async () => ({
+      coordinateImmediateState: jest.fn(async () => 'mock-signature'),
+      getCoordinationMetrics: jest.fn(() => ({
+        totalCoordinations: 0,
+        averageLatency: 0,
+        successRate: 100,
+        lastCoordinationTime: Date.now(),
+        performanceStatus: 'optimal'
+      }))
+    }))
+  }
+}));
+
+// EVM connector backed by fixture data instead of ethers providers. A URL that
+// contains "unreachable" fails to connect.
+jest.mock('../src/connectors/evm-connector', () => {
+  const { BaseConnector } = jest.requireActual('../src/connectors/base-connector') as {
+    BaseConnector: new (config: unknown) => object;
+  };
+
+  class EVMConnector extends BaseConnector {
+    private connected = false;
+    private nextSubscription = 0;
+
+    async connect(): Promise<void> {
+      if ((this as any).config.rpcUrl.includes('unreachable')) {
+        throw new Error(`connect ECONNREFUSED ${(this as any).config.rpcUrl}`);
+      }
+      this.connected = true;
+    }
+
+    async disconnect(): Promise<void> {
+      this.connected = false;
+    }
+
+    async getLatestBlock() {
+      return { blockNumber: 18500000, blockHash: '0x' + '11'.repeat(32), timestamp: 1765000000, transactionCount: 0 };
+    }
+
+    async getBlockByNumber(blockNumber: number) {
+      return { ...(await this.getLatestBlock()), blockNumber };
+    }
+
+    async getTransaction(txHash: string) {
+      return { txHash, fromAddress: '0x0', toAddress: '0x0', value: '0', gasUsed: 0, status: 'success', blockNumber: 18500000 };
+    }
+
+    async getChainState() {
+      const config = (this as any).config;
+      const blockData = await this.getLatestBlock();
+      return {
+        chainId: config.chainId,
+        chainName: config.chainName,
+        blockData,
+        transactions: [],
+        events: [],
+        networkHealth: 'healthy',
+        lastSyncedBlock: blockData.blockNumber
+      };
+    }
+
+    async isHealthy(): Promise<boolean> {
+      return this.connected;
+    }
+
+    private subscribe(): string {
+      const id = `mock-${this.nextSubscription++}`;
+      (this as any).addSubscription(id);
+      return id;
+    }
+
+    async subscribeToBlocks(): Promise<string> {
+      return this.subscribe();
+    }
+
+    async subscribeToTransactions(): Promise<string> {
+      return this.subscribe();
+    }
+
+    async subscribeToEvents(): Promise<string> {
+      return this.subscribe();
+    }
+
+    async subscribeToStateChanges(): Promise<string> {
+      return this.subscribe();
+    }
+
+    async unsubscribe(subscriptionId: string): Promise<void> {
+      (this as any).removeSubscription(subscriptionId);
+    }
+  }
+
+  return { EVMConnector };
+});
+
 describe('StreamingStateOracle', () => {
   let oracle: StreamingStateOracle;
   let performanceMonitor: PerformanceMonitor;
@@ -25,11 +125,11 @@ describe('StreamingStateOracle', () => {
 
   beforeEach(() => {
     mockConfig = {
-      solanaRpcUrl: 'https://api.devnet.solana.com',
+      solanaRpcUrl: 'http://127.0.0.1:8899',
       chains: {
-        ethereum: 'https://eth-mainnet.g.alchemy.com/v2/demo',
-        polygon: 'https://polygon-mainnet.g.alchemy.com/v2/demo',
-        arbitrum: 'https://arb-mainnet.g.alchemy.com/v2/demo'
+        ethereum: 'http://127.0.0.1:8545',
+        polygon: 'http://127.0.0.1:8546',
+        arbitrum: 'http://127.0.0.1:8547'
       },
       streamingEnabled: true,
       batchProcessingSize: 50,
@@ -185,7 +285,7 @@ describe('StreamingStateOracle', () => {
   describe('Chain Management', () => {
     it('should add runtime chain support', () => {
       const newChainName = 'optimism';
-      const newChainRpc = 'https://opt-mainnet.g.alchemy.com/v2/demo';
+      const newChainRpc = 'http://127.0.0.1:8548';
 
       oracle.addChainSupport(newChainName, newChainRpc);
 
@@ -197,11 +297,11 @@ describe('StreamingStateOracle', () => {
     });
 
     it('should handle chain connection failures gracefully', async () => {
-      // Create oracle with invalid RPC URL
+      // Create oracle whose only chain cannot be reached
       const invalidConfig = {
         ...mockConfig,
         chains: {
-          invalid: 'https://invalid-rpc-url.com'
+          ethereum: 'http://unreachable.invalid'
         }
       };
 
@@ -236,14 +336,20 @@ describe('StreamingStateOracle', () => {
     });
 
     it('should detect unhealthy chains', async () => {
-      // Mock a chain failure
+      await oracle.startRealTimeStreaming();
+
+      // Mock chain failures
       const mockConnector = {
         getStreamingStatus: () => ({ isStreaming: false }),
-        isHealthy: () => Promise.resolve(false)
+        isHealthy: () => Promise.resolve(false),
+        stopStreaming: () => Promise.resolve(),
+        disconnect: () => Promise.resolve()
       };
 
-      // Replace one connector with unhealthy mock
+      // Replace two of the three connectors with unhealthy mocks, so fewer
+      // than half of the streams are healthy
       (oracle as any).connectors['ethereum'] = mockConnector;
+      (oracle as any).connectors['polygon'] = mockConnector;
 
       const status = await oracle.getSystemStatus();
       expect(status.performanceStatus).toBe('critical');
@@ -254,6 +360,10 @@ describe('StreamingStateOracle', () => {
     it('should handle Solana integration failures gracefully', async () => {
       // Mock Solana integration failure
       const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { SolanaIntegration } = jest.requireMock('../src/solana-integration') as {
+        SolanaIntegration: { createTestConnection: jest.Mock<() => Promise<unknown>> };
+      };
+      SolanaIntegration.createTestConnection.mockRejectedValueOnce(new Error('Solana RPC unreachable'));
 
       const oracleWithoutSolana = new StreamingStateOracle({
         ...mockConfig,
@@ -265,6 +375,10 @@ describe('StreamingStateOracle', () => {
       // Should continue without Solana integration
       const metrics = oracleWithoutSolana.getStreamingMetrics();
       expect(metrics).toBeDefined();
+
+      expect(consoleSpy).toHaveBeenCalledWith('⚠️ Failed to initialize Solana integration:', expect.any(Error));
+
+      await oracleWithoutSolana.stopStreaming();
 
       consoleSpy.mockRestore();
     });
