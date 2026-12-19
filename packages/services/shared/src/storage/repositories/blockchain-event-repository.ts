@@ -166,7 +166,11 @@ export class BlockchainEventRepository extends BaseRepository<BlockchainEvent> {
       async () => {
         const storage = this.getTimeSeriesStorage();
 
-        const results = await storage.aggregate(this.entityName, {
+        const results = await storage.aggregate<{
+          eventName: string;
+          count: number;
+          contractAddress: string;
+        }>(this.entityName, {
           select: [
             'eventName',
             'contractAddress',
@@ -232,7 +236,7 @@ export class BlockchainEventRepository extends BaseRepository<BlockchainEvent> {
       async () => {
         const storage = this.getTimeSeriesStorage();
 
-        const results = await storage.aggregate(this.entityName, {
+        const results = await storage.aggregate<{ maxBlock: number }>(this.entityName, {
           select: ['MAX(blockNumber) as maxBlock'],
           where: { chainId }
         });
@@ -271,7 +275,7 @@ export class BlockchainEventRepository extends BaseRepository<BlockchainEvent> {
    * Transform data for storage
    */
   protected transformForStorage(data: Partial<BlockchainEvent>): any {
-    const transformed = { ...data };
+    const transformed: Partial<BlockchainEvent> & { eventDataJson?: string } = { ...data };
 
     // Ensure timestamp is a proper Date object
     if (transformed.timestamp) {

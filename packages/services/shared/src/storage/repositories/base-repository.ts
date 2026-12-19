@@ -441,7 +441,7 @@ export abstract class BaseRepository<T> {
       const storage = this.getCacheStorage();
       return await storage.get<R>(key);
     } catch (error) {
-      this.logger.warn('Cache get failed', error, { key });
+      this.logger.warn('Cache get failed', { key, error: error instanceof Error ? error.message : String(error) });
       return null;
     }
   }
@@ -454,7 +454,7 @@ export abstract class BaseRepository<T> {
       const storage = this.getCacheStorage();
       await storage.set(key, value, ttl);
     } catch (error) {
-      this.logger.warn('Cache set failed', error, { key });
+      this.logger.warn('Cache set failed', { key, error: error instanceof Error ? error.message : String(error) });
     }
   }
 
@@ -466,7 +466,7 @@ export abstract class BaseRepository<T> {
       const storage = this.getCacheStorage();
       await storage.del(key);
     } catch (error) {
-      this.logger.warn('Cache delete failed', error, { key });
+      this.logger.warn('Cache delete failed', { key, error: error instanceof Error ? error.message : String(error) });
     }
   }
 
