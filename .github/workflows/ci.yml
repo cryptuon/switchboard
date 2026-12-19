@@ -31,8 +31,7 @@ jobs:
         run: npm run lint
 
       # Only the packages that currently compile are type-checked. The rest
-      # (api, billing, core-engine, customer-api, demo) have open issues to
-      # make them build.
+      # (api, billing, demo) have open issues to make them build.
       - name: Type check
         run: npm run typecheck
 
