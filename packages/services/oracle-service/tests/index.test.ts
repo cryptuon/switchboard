@@ -5,10 +5,10 @@ describe('StateOracle', () => {
 
   beforeEach(() => {
     stateOracle = new StateOracle({
-      solanaRpcUrl: 'https://api.mainnet-beta.solana.com',
+      solanaRpcUrl: 'http://127.0.0.1:8899',
       chains: {
-        ethereum: 'https://mainnet.infura.io/v3/test',
-        polygon: 'https://polygon-mainnet.infura.io/v3/test'
+        ethereum: 'http://127.0.0.1:8545',
+        polygon: 'http://127.0.0.1:8546'
       }
     });
   });
