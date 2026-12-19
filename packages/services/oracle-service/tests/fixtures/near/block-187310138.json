@@ -1,0 +1,37 @@
+{
+  "jsonrpc": "2.0",
+  "result": {
+    "author": "kiln.pool.f863973.m0",
+    "chunks": [
+      {
+        "chunk_hash": "CzPafxtJmM1FnRoasKWAVhceJzZzkz9RKUBQQ4kY9V1v",
+        "shard_id": 0,
+        "gas_limit": 1000000000000000,
+        "gas_used": 4174947687500,
+        "height_created": 187310138,
+        "height_included": 187310138
+      },
+      {
+        "chunk_hash": "7ZJqmX4hwLdvLUBnHGDZPmQkVbzxGrHjyMn2Ej2oNdbH",
+        "shard_id": 1,
+        "gas_limit": 1000000000000000,
+        "gas_used": 0,
+        "height_created": 187310137,
+        "height_included": 187310137
+      }
+    ],
+    "header": {
+      "height": 187310138,
+      "prev_height": 187310137,
+      "hash": "6RWmTYhXCzjMjoY3Mz1rfFcnBm8E6XeDDbFEPUA4sv1w",
+      "prev_hash": "9dpVbNH3hnkFnvHkoKzh3yWLSFdbqECHdN7kEtqh9iaa",
+      "epoch_id": "8mbjAkzwPNAyRm6sMbPAMWdbmNMpjxt5tEHAaqrAsbac",
+      "timestamp": 1739254177539033760,
+      "timestamp_nanosec": "1739254177539033760",
+      "chunks_included": 1,
+      "gas_price": "100000000",
+      "latest_protocol_version": 73
+    }
+  },
+  "id": "dontcare"
+}
