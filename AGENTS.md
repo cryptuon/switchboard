@@ -22,8 +22,6 @@ Not in CI yet:
 ```sh
 # Anchor programs (needs the Solana CLI and Anchor 0.31.x)
 cd packages/programs && anchor build && anchor test
-# Network-dependent oracle tests (hit public RPCs)
-npm test -w @switchboard/oracle-service -- tests/streaming-oracle.test.ts
 ```
 
 Cross-package imports resolve to each package's `dist/`, so build `oracle-service` (`npm run build:core`) before type-checking or testing packages that import it.

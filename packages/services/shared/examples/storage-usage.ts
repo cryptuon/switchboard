@@ -4,15 +4,15 @@
  * Demonstrates how to use the flexible storage system
  */
 
-import { Logger } from '../logging/logger';
-import { MetricsCollector } from '../metrics/metrics-collector';
+import { Logger, LogLevel } from '../src/logging/logger';
+import { MetricsCollector } from '../src/metrics/metrics-collector';
 import {
   StorageManager,
   StorageConfigFactory,
   DeploymentRepository,
   BlockchainEventRepository,
   SessionRepository
-} from './index';
+} from '../src/storage';
 
 /**
  * Example: Setting up storage with MongoDB + ClickHouse
@@ -131,7 +131,7 @@ export async function setupDevelopmentStorage(logger: Logger) {
  * Example: Using repositories
  */
 export async function demonstrateRepositoryUsage() {
-  const logger = new Logger({ level: 'info', serviceName: 'storage-example' });
+  const logger = new Logger('storage-example', LogLevel.INFO);
 
   const { repositories, storageManager } = await setupDevelopmentStorage(logger);
 
@@ -188,7 +188,8 @@ export async function demonstrateRepositoryUsage() {
       userId: 'user123',
       ipAddress: '192.168.1.1',
       userAgent: 'Mozilla/5.0...',
-      expiresAt: new Date(Date.now() + 3600000) // 1 hour
+      expiresAt: new Date(Date.now() + 3600000), // 1 hour
+      isActive: true
     });
 
     console.log('Created session:', session.sessionId);
