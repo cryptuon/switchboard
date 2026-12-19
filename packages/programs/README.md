@@ -12,29 +12,28 @@ This directory contains the Solana on-chain programs that power Switchboard's co
 
 ### Prerequisites
 
-- Rust
-- Solana CLI tools
-- Anchor framework
+- Rust (CI uses 1.97.0)
+- Solana (Agave) CLI 2.1.0
+- Anchor CLI 0.31.1
+
+The versions are pinned in `[toolchain]` in `Anchor.toml` and in the `programs` job of `.github/workflows/ci.yml`.
 
 ### Building
 
 ```bash
-# Build a specific program
+# Build both programs (state-oracle and coordinator)
 anchor build
-
-# Build all programs
-./scripts/build-programs.sh
 ```
 
 ### Testing
 
 ```bash
-# Run tests for a specific program
-anchor test
-
-# Run all tests
-./scripts/test-programs.sh
+npm ci --ignore-scripts
+# Starts a local test validator with both programs at their declared IDs
+anchor test --provider.cluster localnet
 ```
+
+`[provider] cluster` in `Anchor.toml` is `devnet`, so always pass `--provider.cluster localnet` (or use `npm test`) when testing.
 
 ### Deployment
 
