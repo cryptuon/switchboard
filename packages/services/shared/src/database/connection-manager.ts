@@ -4,7 +4,7 @@
  * Provides database connection pooling, transaction management, and query optimization
  */
 
-import mongoose, { Connection, ClientSession } from 'mongoose';
+import mongoose, { Connection, ClientSession, Model, Schema, SchemaDefinition } from 'mongoose';
 import { Logger } from '../logging/logger';
 import { ServiceError, ErrorCode } from '../errors/service-errors';
 import { RetryManager } from '../retry/retry-manager';
@@ -132,6 +132,19 @@ export class DatabaseConnectionManager {
   }
 
   /**
+   * Get a model registered on this connection, creating it from the schema
+   * definition the first time it is requested.
+   */
+  getModel<T>(name: string, definition: SchemaDefinition): Model<T> {
+    const connection = this.getConnection();
+    const existing = connection.models[name];
+    if (existing) {
+      return existing as Model<T>;
+    }
+    return connection.model<T>(name, new Schema(definition));
+  }
+
+  /**
    * Check if database is connected
    */
   isHealthy(): boolean {
@@ -171,8 +184,11 @@ export class DatabaseConnectionManager {
       session = await this.connection!.startSession();
       this.activeSessions.add(session);
 
-      const result = await session.withTransaction(async () => {
-        return await operation(session!);
+      // The driver resolves withTransaction with the commit result, not the
+      // callback's value, so capture the operation's result here.
+      let result: T | undefined;
+      await session.withTransaction(async () => {
+        result = await operation(session!);
       }, options);
 
       committed = true;
