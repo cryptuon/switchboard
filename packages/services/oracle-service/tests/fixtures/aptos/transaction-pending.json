@@ -1,0 +1,23 @@
+{
+  "type": "pending_transaction",
+  "hash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+  "sender": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "sequence_number": "8",
+  "max_gas_amount": "2000",
+  "gas_unit_price": "100",
+  "expiration_timestamp_secs": "1734567990",
+  "payload": {
+    "type": "entry_function_payload",
+    "function": "0x1::aptos_account::transfer",
+    "type_arguments": [],
+    "arguments": [
+      "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+      "42"
+    ]
+  },
+  "signature": {
+    "type": "ed25519_signature",
+    "public_key": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "signature": "0x22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+  }
+}

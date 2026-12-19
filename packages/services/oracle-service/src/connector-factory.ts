@@ -8,6 +8,7 @@ import { BaseConnector, ChainConnectorConfig } from './connectors/base-connector
 import { EVMConnector } from './connectors/evm-connector';
 import { NEARConnector } from './connectors/near-connector';
 import { MoveConnector } from './connectors/move-connector';
+import { AptosConnector } from './connectors/aptos-connector';
 import { CosmosConnector } from './connectors/cosmos-connector';
 
 interface ChainConfig {
@@ -124,6 +125,10 @@ export class ConnectorFactory {
         return new NEARConnector(config);
 
       case 'move':
+        // Aptos reads its fullnode REST API; Sui is still the placeholder connector.
+        if (config.chainName.toLowerCase().startsWith('aptos')) {
+          return new AptosConnector(config);
+        }
         return new MoveConnector(config);
 
       case 'cosmos':
