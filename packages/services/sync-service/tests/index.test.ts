@@ -1,11 +1,29 @@
 import { SyncService } from '../src/index';
+import type { SyncServiceConfig } from '../src/sync-service';
 
 describe('SyncService', () => {
   let syncService: SyncService;
+  const savedEnv = { ...process.env };
+
+  // BaseService validates the environment through the shared ConfigManager, which
+  // accepts NODE_ENV development, staging or production (Jest sets "test") and
+  // requires a JWT secret of at least 32 characters.
+  beforeAll(() => {
+    process.env.NODE_ENV = 'development';
+    process.env.JWT_SECRET = 'sync-service-unit-test-secret-0123456789';
+  });
+
+  afterAll(() => {
+    process.env = savedEnv;
+  });
 
   beforeEach(() => {
-    // Type assertion to bypass interface issues - same approach as API Service
-    const config = {
+    const config: SyncServiceConfig = {
+      name: 'sync-service',
+      version: '0.1.0',
+      // MetricsCollector registers prom-client metrics globally; a second instance
+      // in the same process would register them again.
+      enableMetrics: false,
       database: {
         url: 'mongodb://localhost:27017/test',
         maxConnections: 5
@@ -29,7 +47,7 @@ describe('SyncService', () => {
         },
         coordinationLatencyTarget: 400
       }
-    } as any; // Type assertion to bypass interface issues
+    };
 
     syncService = new SyncService(config);
   });
