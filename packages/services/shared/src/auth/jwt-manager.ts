@@ -4,7 +4,7 @@
  * Provides JWT token generation, validation, and management
  */
 
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { ServiceError, ErrorCode } from '../errors/service-errors';
 import { Logger } from '../logging/logger';
@@ -83,7 +83,7 @@ export class JWTManager {
       };
 
       const accessToken = jwt.sign(payload, this.config.secretKey, {
-        expiresIn: this.config.expiresIn,
+        expiresIn: this.config.expiresIn as SignOptions['expiresIn'],
         issuer: this.config.issuer,
         subject: user.id
       });
@@ -92,7 +92,7 @@ export class JWTManager {
         { userId: user.id, type: 'refresh' },
         this.config.secretKey,
         {
-          expiresIn: this.config.refreshExpiresIn,
+          expiresIn: this.config.refreshExpiresIn as SignOptions['expiresIn'],
           issuer: this.config.issuer,
           subject: user.id
         }

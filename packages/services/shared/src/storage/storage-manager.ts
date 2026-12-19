@@ -468,7 +468,7 @@ export class StorageManager implements StorageHealthCheck {
       );
     }
 
-    await this.cacheAdapter.connect();
+    await this.cacheAdapter!.connect();
     this.logger.info('Cache storage initialized', {
       type: this.config.cache!.type
     });
@@ -483,13 +483,5 @@ export class StorageManager implements StorageHealthCheck {
 
   private isRelationalStorage(storage: any): storage is RelationalStorageAdapter {
     return typeof storage.query === 'function' && typeof storage.execute === 'function';
-  }
-
-  private isTimeSeriesStorage(storage: any): storage is TimeSeriesStorageAdapter {
-    return typeof storage.insert === 'function' && typeof storage.queryTimeSeries === 'function';
-  }
-
-  private isCacheStorage(storage: any): storage is CacheStorageAdapter {
-    return typeof storage.get === 'function' && typeof storage.set === 'function';
   }
 }
