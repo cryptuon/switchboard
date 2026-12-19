@@ -1,0 +1,820 @@
+{
+  "address": "CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP",
+  "metadata": {
+    "name": "coordinator",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Switchboard Coordinator Program",
+    "repository": "https://github.com/cryptuon/switchboard"
+  },
+  "instructions": [
+    {
+      "name": "coordinate_unlimited_chains",
+      "docs": [
+        "Stream-optimized coordination for unlimited chains"
+      ],
+      "discriminator": [
+        119,
+        187,
+        254,
+        184,
+        69,
+        10,
+        107,
+        218
+      ],
+      "accounts": [
+        {
+          "name": "coordination_account",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "chains",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "ChainSyncInfo"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize",
+      "discriminator": [
+        175,
+        175,
+        109,
+        31,
+        13,
+        152,
+        155,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "register_chain",
+      "docs": [
+        "Register a new chain for coordination"
+      ],
+      "discriminator": [
+        230,
+        181,
+        152,
+        173,
+        20,
+        163,
+        157,
+        243
+      ],
+      "accounts": [
+        {
+          "name": "registry_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  97,
+                  105,
+                  110
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "chain_config.chain_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "chain_config",
+          "type": {
+            "defined": {
+              "name": "ChainConfig"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sync_state",
+      "discriminator": [
+        68,
+        154,
+        232,
+        91,
+        65,
+        145,
+        54,
+        221
+      ],
+      "accounts": [
+        {
+          "name": "sync_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  121,
+                  110,
+                  99
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "sync_data.sync_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "sync_data",
+          "type": {
+            "defined": {
+              "name": "StateSyncData"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "sync_state_with_fee",
+      "discriminator": [
+        76,
+        190,
+        130,
+        110,
+        185,
+        143,
+        203,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "user",
+          "docs": [
+            "USER ACCOUNTS"
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "treasury",
+          "docs": [
+            "TREASURY ACCOUNT"
+          ],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "SYSTEM PROGRAM"
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "ChainRegistry",
+      "discriminator": [
+        119,
+        7,
+        172,
+        219,
+        63,
+        243,
+        194,
+        231
+      ]
+    },
+    {
+      "name": "SyncStatus",
+      "discriminator": [
+        107,
+        91,
+        89,
+        71,
+        196,
+        62,
+        183,
+        87
+      ]
+    },
+    {
+      "name": "UnlimitedCoordinationState",
+      "discriminator": [
+        142,
+        148,
+        126,
+        194,
+        75,
+        69,
+        62,
+        178
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ChainCoordinated",
+      "discriminator": [
+        208,
+        237,
+        191,
+        70,
+        215,
+        138,
+        241,
+        209
+      ]
+    },
+    {
+      "name": "ChainRegistered",
+      "discriminator": [
+        249,
+        198,
+        244,
+        115,
+        251,
+        62,
+        51,
+        97
+      ]
+    },
+    {
+      "name": "CoordinationBatch",
+      "discriminator": [
+        240,
+        173,
+        131,
+        15,
+        125,
+        18,
+        89,
+        163
+      ]
+    },
+    {
+      "name": "StateSynchronized",
+      "discriminator": [
+        162,
+        244,
+        75,
+        1,
+        37,
+        206,
+        88,
+        89
+      ]
+    },
+    {
+      "name": "UnlimitedCoordination",
+      "discriminator": [
+        164,
+        176,
+        185,
+        253,
+        63,
+        173,
+        62,
+        217
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NoChainStates",
+      "msg": "No chain states provided"
+    },
+    {
+      "code": 6001,
+      "name": "TooManyChains",
+      "msg": "Too many chains for single batch"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidChainId",
+      "msg": "Invalid chain ID"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidBlockNumber",
+      "msg": "Invalid block number"
+    },
+    {
+      "code": 6004,
+      "name": "BatchTooLarge",
+      "msg": "Batch size exceeds limit"
+    },
+    {
+      "code": 6005,
+      "name": "ChainNotRegistered",
+      "msg": "Chain not registered"
+    },
+    {
+      "code": 6006,
+      "name": "CoordinationTimeout",
+      "msg": "Coordination timeout exceeded"
+    },
+    {
+      "code": 6007,
+      "name": "InvalidChainConfig",
+      "msg": "Invalid chain configuration"
+    },
+    {
+      "code": 6008,
+      "name": "DuplicateChain",
+      "msg": "Duplicate chain registration"
+    }
+  ],
+  "types": [
+    {
+      "name": "ChainConfig",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "chain_type",
+            "type": {
+              "defined": {
+                "name": "ChainType"
+              }
+            }
+          },
+          {
+            "name": "coordination_priority",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainCoordinated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "coordination_id",
+            "type": "u64"
+          },
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "block_number",
+            "type": "u64"
+          },
+          {
+            "name": "state_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "batch_number",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "chain_name",
+            "type": "string"
+          },
+          {
+            "name": "chain_type",
+            "type": {
+              "defined": {
+                "name": "ChainType"
+              }
+            }
+          },
+          {
+            "name": "registration_timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainRegistry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "chain_name",
+            "type": "string"
+          },
+          {
+            "name": "chain_type",
+            "type": {
+              "defined": {
+                "name": "ChainType"
+              }
+            }
+          },
+          {
+            "name": "is_active",
+            "type": "bool"
+          },
+          {
+            "name": "registration_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "last_coordination",
+            "type": "i64"
+          },
+          {
+            "name": "total_coordinations",
+            "type": "u64"
+          },
+          {
+            "name": "average_coordination_time_ms",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainSyncEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "block_number",
+            "type": "u64"
+          },
+          {
+            "name": "state_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "sync_timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainSyncInfo",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "chain_id",
+            "type": "u32"
+          },
+          {
+            "name": "block_number",
+            "type": "u64"
+          },
+          {
+            "name": "state_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChainType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Ethereum"
+          },
+          {
+            "name": "Polygon"
+          },
+          {
+            "name": "Arbitrum"
+          },
+          {
+            "name": "Optimism"
+          },
+          {
+            "name": "BSC"
+          },
+          {
+            "name": "Avalanche"
+          },
+          {
+            "name": "Solana"
+          },
+          {
+            "name": "Near"
+          },
+          {
+            "name": "Cosmos"
+          },
+          {
+            "name": "Other",
+            "fields": [
+              "string"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "CoordinationBatch",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batch_id",
+            "type": "u64"
+          },
+          {
+            "name": "chain_count",
+            "type": "u32"
+          },
+          {
+            "name": "batch_processing_time_ms",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_chains",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StateSyncData",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sync_id",
+            "type": "u64"
+          },
+          {
+            "name": "chain_states",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "ChainSyncInfo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "StateSynchronized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sync_id",
+            "type": "u64"
+          },
+          {
+            "name": "chain_count",
+            "type": "u32"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "processing_time_ms",
+            "type": "u64"
+          },
+          {
+            "name": "batch_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "target_met",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SyncStatus",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "sync_id",
+            "type": "u64"
+          },
+          {
+            "name": "last_sync_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "chain_count",
+            "type": "u32"
+          },
+          {
+            "name": "batch_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "processing_time_ms",
+            "type": "u64"
+          },
+          {
+            "name": "successfully_synced",
+            "type": "u32"
+          },
+          {
+            "name": "is_streaming",
+            "type": "bool"
+          },
+          {
+            "name": "recent_chains",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "ChainSyncEntry"
+                  }
+                },
+                50
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "UnlimitedCoordination",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "coordination_id",
+            "type": "u64"
+          },
+          {
+            "name": "total_chains",
+            "type": "u32"
+          },
+          {
+            "name": "batches_processed",
+            "type": "u32"
+          },
+          {
+            "name": "total_processing_time_ms",
+            "type": "u64"
+          },
+          {
+            "name": "average_time_per_chain_ms",
+            "type": "u64"
+          },
+          {
+            "name": "target_met",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UnlimitedCoordinationState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "coordination_id",
+            "type": "u64"
+          },
+          {
+            "name": "total_chains",
+            "type": "u32"
+          },
+          {
+            "name": "start_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "processing_time_ms",
+            "type": "u64"
+          },
+          {
+            "name": "batches_processed",
+            "type": "u32"
+          },
+          {
+            "name": "average_latency_ms",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}
