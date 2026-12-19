@@ -1,0 +1,186 @@
+{
+  "jsonrpc": "2.0",
+  "id": -1,
+  "result": {
+    "hash": "D70952032620CC4E2737EB8AC379806359D8E0B17B0488F627997A0B043ABDED",
+    "height": "23000001",
+    "index": 0,
+    "tx_result": {
+      "code": 0,
+      "data": "EiYKJC9jb3Ntb3MuYmFuay52MWJldGExLk1zZ1NlbmRSZXNwb25zZQ==",
+      "log": "",
+      "info": "",
+      "gas_wanted": "200000",
+      "gas_used": "85123",
+      "events": [
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "5000uatom",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "cosmos17xpfvakm2amg962yls6f84z3kell8c5lserqta",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "5000uatom",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "cosmos17xpfvakm2amg962yls6f84z3kell8c5lserqta",
+              "index": true
+            },
+            {
+              "key": "sender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "5000uatom",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "attributes": [
+            {
+              "key": "sender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "tx",
+          "attributes": [
+            {
+              "key": "fee",
+              "value": "5000uatom",
+              "index": true
+            },
+            {
+              "key": "fee_payer",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "attributes": [
+            {
+              "key": "action",
+              "value": "/cosmos.bank.v1beta1.MsgSend",
+              "index": true
+            },
+            {
+              "key": "sender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "module",
+              "value": "bank",
+              "index": true
+            },
+            {
+              "key": "msg_index",
+              "value": "0",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "coin_spent",
+          "attributes": [
+            {
+              "key": "spender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "1499999500uatom",
+              "index": true
+            },
+            {
+              "key": "msg_index",
+              "value": "0",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "coin_received",
+          "attributes": [
+            {
+              "key": "receiver",
+              "value": "cosmos1recipient00000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "1499999500uatom",
+              "index": true
+            },
+            {
+              "key": "msg_index",
+              "value": "0",
+              "index": true
+            }
+          ]
+        },
+        {
+          "type": "transfer",
+          "attributes": [
+            {
+              "key": "recipient",
+              "value": "cosmos1recipient00000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "sender",
+              "value": "cosmos1sender0000000000000000000000000000000",
+              "index": true
+            },
+            {
+              "key": "amount",
+              "value": "1499999500uatom",
+              "index": true
+            },
+            {
+              "key": "msg_index",
+              "value": "0",
+              "index": true
+            }
+          ]
+        }
+      ],
+      "codespace": ""
+    },
+    "tx": "5wHwYl3uCkaoo2GaChQmSIu8hxpJxLcCuIi8fiHN4TMwrRIU/Af1cEG7Rcs/6LjTl7YjRSymJfYaFAoFdWF0b20SCzE0OTk5OTk1MDAwEhMKDQoFdWF0b20SBDUwMDAQwJoMGmoKJuta6YchAwswBShaB1wkZBctLIhYqBC3JrAI28XGzxP+rVEticGEEkAc+khTkKL9CDE47aDvjEHvUNt+izJfT4KVF2v2JkC+bmlH9K08q3PqHeMI9Z5up+XMusnTqlP985KF+SI5J3ZOIhhNYWRlIGJ5IENpcmNsZSB3aXRoIGxvdmU="
+  }
+}

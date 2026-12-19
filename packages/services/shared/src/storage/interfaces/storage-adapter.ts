@@ -56,6 +56,7 @@ export interface TimeSeriesQuery {
 export interface BulkWriteOptions {
   batchSize?: number;
   ordered?: boolean;
+  session?: any;
 }
 
 /**
