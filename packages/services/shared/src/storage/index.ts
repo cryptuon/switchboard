@@ -4,6 +4,8 @@
  * Unified storage abstraction with multi-database support
  */
 
+import type { StorageConfig } from './storage-manager';
+
 // Core storage components
 export { StorageManager, StorageConfig, StorageType, DataRouting } from './storage-manager';
 
