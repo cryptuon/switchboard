@@ -7,8 +7,8 @@
 import { BaseConnector, ChainConnectorConfig } from './connectors/base-connector';
 import { EVMConnector } from './connectors/evm-connector';
 import { NEARConnector } from './connectors/near-connector';
-import { MoveConnector } from './connectors/move-connector';
 import { AptosConnector } from './connectors/aptos-connector';
+import { SuiConnector } from './connectors/sui-connector';
 import { CosmosConnector } from './connectors/cosmos-connector';
 
 interface ChainConfig {
@@ -125,11 +125,14 @@ export class ConnectorFactory {
         return new NEARConnector(config);
 
       case 'move':
-        // Aptos reads its fullnode REST API; Sui is still the placeholder connector.
+        // Aptos reads its fullnode REST API, Sui its GraphQL RPC service.
         if (config.chainName.toLowerCase().startsWith('aptos')) {
           return new AptosConnector(config);
         }
-        return new MoveConnector(config);
+        if (config.chainName.toLowerCase().startsWith('sui')) {
+          return new SuiConnector(config);
+        }
+        throw new Error(`No connector for Move chain: ${config.chainName}`);
 
       case 'cosmos':
         return new CosmosConnector(config);

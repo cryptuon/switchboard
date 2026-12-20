@@ -1,0 +1,52 @@
+{
+  "data": {
+    "transaction": {
+      "digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "sender": {
+        "address": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "gasInput": {
+        "gasPrice": "750"
+      },
+      "kind": {
+        "__typename": "ProgrammableTransaction"
+      },
+      "effects": {
+        "status": "SUCCESS",
+        "checkpoint": {
+          "sequenceNumber": 2000
+        },
+        "gasEffects": {
+          "gasSummary": {
+            "computationCost": 750000,
+            "storageCost": 1976000,
+            "storageRebate": 978120
+          }
+        },
+        "balanceChanges": {
+          "nodes": [
+            {
+              "owner": {
+                "address": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+              },
+              "amount": "-151747880"
+            },
+            {
+              "owner": {
+                "address": "0xb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+              },
+              "amount": "150000000"
+            }
+          ]
+        },
+        "events": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": []
+        }
+      }
+    }
+  }
+}

@@ -130,7 +130,7 @@ The Oracle Service is the **critical bridge** between external blockchains and t
    - Fast finality handling
    - Native NEAR SDK integration
 
-3. **MoveConnector**: Sui and Aptos support
+3. **SuiConnector** and **AptosConnector**: Sui and Aptos support
    - Move VM compatibility
    - High TPS handling
    - Parallel execution support
