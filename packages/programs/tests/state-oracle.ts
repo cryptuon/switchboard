@@ -44,14 +44,29 @@ describe("state-oracle", () => {
     ],
   });
 
-  const eventsOf = async (signature: string) => {
-    const tx = await provider.connection.getTransaction(signature, {
+  const transactionOf = (signature: string) =>
+    provider.connection.getTransaction(signature, {
       commitment: "confirmed",
       maxSupportedTransactionVersion: 0,
     });
+
+  const eventsOf = async (signature: string) => {
+    const tx = await transactionOf(signature);
     const logs = tx?.meta?.logMessages ?? [];
     const parser = new anchor.EventParser(program.programId, program.coder);
     return Array.from(parser.parseLogs(logs));
+  };
+
+  // Events and accounts carry the slot instead of an on-chain latency (#2).
+  const expectSlotOnly = async (signature: string, eventName: string) => {
+    const slot = (await transactionOf(signature))!.slot;
+    const event = (await eventsOf(signature)).find((e) => e.name === eventName);
+    expect(event, eventName).to.not.equal(undefined);
+    expect(event!.data.slot.toNumber()).to.equal(slot);
+    for (const field of ["processingTimeMs", "isRealtime", "targetMet"]) {
+      expect(event!.data).to.not.have.property(field);
+    }
+    return slot;
   };
 
   const expectError = async (call: Promise<unknown>, code: string) => {
@@ -93,6 +108,9 @@ describe("state-oracle", () => {
       const names = (await eventsOf(signature)).map((e) => e.name);
       expect(names).to.include("stateVerified");
       expect(names).to.include("transactionProcessed");
+
+      const slot = await expectSlotOnly(signature, "stateVerified");
+      expect(state.lastUpdatedSlot.toNumber()).to.equal(slot);
     });
 
     it("rejects block number 0", async () => {
@@ -121,13 +139,16 @@ describe("state-oracle", () => {
     const chainId = 1;
 
     it("advances the block number of an existing chain state", async () => {
-      await program.methods
+      const signature = await program.methods
         .coordinateImmediateState(chainData(chainId, 101))
         .accountsPartial({ stateAccount: statePda(chainId), authority })
         .rpc({ commitment: "confirmed" });
 
       const state = await program.account.chainState.fetch(statePda(chainId));
       expect(state.blockNumber.toNumber()).to.equal(101);
+
+      const slot = await expectSlotOnly(signature, "immediateCoordination");
+      expect(state.lastUpdatedSlot.toNumber()).to.equal(slot);
     });
 
     it("rejects a block number that does not increase", async () => {
@@ -147,7 +168,7 @@ describe("state-oracle", () => {
       ...d,
       transactions: [],
     }));
-    await program.methods
+    const signature = await program.methods
       .coordinateBatchStates(data)
       .accountsPartial({ batchAccount: batch.publicKey, authority, systemProgram: SystemProgram.programId })
       .signers([batch])
@@ -155,6 +176,7 @@ describe("state-oracle", () => {
 
     const state = await program.account.batchCoordinationState.fetch(batch.publicKey);
     expect(state.chainCount).to.equal(3);
+    expect(state.slot.toNumber()).to.equal(await expectSlotOnly(signature, "batchCoordination"));
     expect(state.chainIds.slice(0, 3)).to.deep.equal([10, 11, 12]);
     expect(state.blockNumbers.slice(0, 3).map((n) => n.toNumber())).to.deep.equal([1, 2, 3]);
   });

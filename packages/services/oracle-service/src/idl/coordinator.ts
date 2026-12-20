@@ -306,19 +306,6 @@ export type Coordinator = {
       ]
     },
     {
-      "name": "coordinationBatch",
-      "discriminator": [
-        240,
-        173,
-        131,
-        15,
-        125,
-        18,
-        89,
-        163
-      ]
-    },
-    {
       "name": "stateSynchronized",
       "discriminator": [
         162,
@@ -518,10 +505,6 @@ export type Coordinator = {
           {
             "name": "totalCoordinations",
             "type": "u64"
-          },
-          {
-            "name": "averageCoordinationTimeMs",
-            "type": "u64"
           }
         ]
       }
@@ -622,30 +605,6 @@ export type Coordinator = {
       }
     },
     {
-      "name": "coordinationBatch",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "batchId",
-            "type": "u64"
-          },
-          {
-            "name": "chainCount",
-            "type": "u32"
-          },
-          {
-            "name": "batchProcessingTimeMs",
-            "type": "u64"
-          },
-          {
-            "name": "cumulativeChains",
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
       "name": "stateSyncData",
       "type": {
         "kind": "struct",
@@ -685,10 +644,6 @@ export type Coordinator = {
             "type": "i64"
           },
           {
-            "name": "processingTimeMs",
-            "type": "u64"
-          },
-          {
             "name": "batchHash",
             "type": {
               "array": [
@@ -698,8 +653,8 @@ export type Coordinator = {
             }
           },
           {
-            "name": "targetMet",
-            "type": "bool"
+            "name": "slot",
+            "type": "u64"
           }
         ]
       }
@@ -731,7 +686,7 @@ export type Coordinator = {
             }
           },
           {
-            "name": "processingTimeMs",
+            "name": "slot",
             "type": "u64"
           },
           {
@@ -776,16 +731,8 @@ export type Coordinator = {
             "type": "u32"
           },
           {
-            "name": "totalProcessingTimeMs",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "averageTimePerChainMs",
-            "type": "u64"
-          },
-          {
-            "name": "targetMet",
-            "type": "bool"
           }
         ]
       }
@@ -808,16 +755,12 @@ export type Coordinator = {
             "type": "i64"
           },
           {
-            "name": "processingTimeMs",
+            "name": "slot",
             "type": "u64"
           },
           {
             "name": "batchesProcessed",
             "type": "u32"
-          },
-          {
-            "name": "averageLatencyMs",
-            "type": "u64"
           }
         ]
       }

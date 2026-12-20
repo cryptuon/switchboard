@@ -420,12 +420,8 @@ export type StateOracle = {
             "type": "u32"
           },
           {
-            "name": "processingTimeMs",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "targetMet",
-            "type": "bool"
           }
         ]
       }
@@ -448,7 +444,7 @@ export type StateOracle = {
             "type": "i64"
           },
           {
-            "name": "processingTimeMs",
+            "name": "slot",
             "type": "u64"
           },
           {
@@ -515,7 +511,10 @@ export type StateOracle = {
             "type": "bool"
           },
           {
-            "name": "coordinationLatencyMs",
+            "name": "lastUpdatedSlot",
+            "docs": [
+              "Slot of the last verify_state / coordinate_immediate_state write."
+            ],
             "type": "u64"
           }
         ]
@@ -569,12 +568,12 @@ export type StateOracle = {
             "type": "u64"
           },
           {
-            "name": "processingTimeMs",
-            "type": "u64"
-          },
-          {
             "name": "coordinationTimestamp",
             "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
           }
         ]
       }
@@ -634,12 +633,8 @@ export type StateOracle = {
             "type": "u32"
           },
           {
-            "name": "processingTimeMs",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "isRealtime",
-            "type": "bool"
           }
         ]
       }

@@ -35,6 +35,25 @@ describe("coordinator", () => {
     stateHash: Array.from({ length: 32 }, (_, i) => (i * chainId) % 256),
   });
 
+  const transactionOf = (signature: string) =>
+    provider.connection.getTransaction(signature, {
+      commitment: "confirmed",
+      maxSupportedTransactionVersion: 0,
+    });
+
+  // Events and accounts carry the slot instead of an on-chain latency (#2).
+  const expectSlotOnly = async (signature: string, eventName: string) => {
+    const tx = await transactionOf(signature);
+    const parser = new anchor.EventParser(program.programId, program.coder);
+    const event = Array.from(parser.parseLogs(tx?.meta?.logMessages ?? [])).find((e) => e.name === eventName);
+    expect(event, eventName).to.not.equal(undefined);
+    expect(event!.data.slot.toNumber()).to.equal(tx!.slot);
+    for (const field of ["processingTimeMs", "totalProcessingTimeMs", "averageTimePerChainMs", "targetMet"]) {
+      expect(event!.data).to.not.have.property(field);
+    }
+    return tx!.slot;
+  };
+
   const expectError = async (call: Promise<unknown>, code: string) => {
     try {
       await call;
@@ -58,7 +77,7 @@ describe("coordinator", () => {
 
     it("records the synced chains in the sync PDA", async () => {
       const chainStates = [chainSync(1, 100), chainSync(137, 200)];
-      await program.methods
+      const signature = await program.methods
         .syncState({ syncId: new BN(syncId), chainStates })
         .accountsPartial({
           syncAccount: pda("sync", syncId, 8),
@@ -74,6 +93,7 @@ describe("coordinator", () => {
       expect(status.isStreaming).to.equal(true);
       expect(status.recentChains[1].chainId).to.equal(137);
       expect(status.recentChains[1].blockNumber.toNumber()).to.equal(200);
+      expect(status.slot.toNumber()).to.equal(await expectSlotOnly(signature, "stateSynchronized"));
     });
 
     it("rejects an empty list of chain states", async () => {
@@ -91,22 +111,31 @@ describe("coordinator", () => {
     });
   });
 
-  it("coordinate_unlimited_chains", async () => {
-    const coordination = Keypair.generate();
-    const chains = [chainSync(1, 10), chainSync(2, 20), chainSync(3, 30)];
-    await program.methods
-      .coordinateUnlimitedChains(chains)
-      .accountsPartial({
-        coordinationAccount: coordination.publicKey,
-        authority,
-        systemProgram: SystemProgram.programId,
-      })
-      .signers([coordination])
-      .rpc({ commitment: "confirmed" });
+  describe("coordinate_unlimited_chains", () => {
+    const coordinate = (chains: ReturnType<typeof chainSync>[], coordination = Keypair.generate()) =>
+      program.methods
+        .coordinateUnlimitedChains(chains)
+        .accountsPartial({
+          coordinationAccount: coordination.publicKey,
+          authority,
+          systemProgram: SystemProgram.programId,
+        })
+        .signers([coordination])
+        .rpc({ commitment: "confirmed" });
 
-    const state = await program.account.unlimitedCoordinationState.fetch(coordination.publicKey);
-    expect(state.totalChains).to.equal(3);
-    expect(state.batchesProcessed).to.equal(1);
+    it("records the coordination and its slot", async () => {
+      const coordination = Keypair.generate();
+      const signature = await coordinate([chainSync(1, 10), chainSync(2, 20), chainSync(3, 30)], coordination);
+
+      const state = await program.account.unlimitedCoordinationState.fetch(coordination.publicKey);
+      expect(state.totalChains).to.equal(3);
+      expect(state.batchesProcessed).to.equal(1);
+      expect(state.slot.toNumber()).to.equal(await expectSlotOnly(signature, "unlimitedCoordination"));
+    });
+
+    it("rejects an empty list instead of panicking", async () => {
+      await expectError(coordinate([]), "NoChainStates");
+    });
   });
 
   describe("register_chain", () => {
