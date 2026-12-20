@@ -300,19 +300,6 @@
       ]
     },
     {
-      "name": "CoordinationBatch",
-      "discriminator": [
-        240,
-        173,
-        131,
-        15,
-        125,
-        18,
-        89,
-        163
-      ]
-    },
-    {
       "name": "StateSynchronized",
       "discriminator": [
         162,
@@ -512,10 +499,6 @@
           {
             "name": "total_coordinations",
             "type": "u64"
-          },
-          {
-            "name": "average_coordination_time_ms",
-            "type": "u64"
           }
         ]
       }
@@ -616,30 +599,6 @@
       }
     },
     {
-      "name": "CoordinationBatch",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "batch_id",
-            "type": "u64"
-          },
-          {
-            "name": "chain_count",
-            "type": "u32"
-          },
-          {
-            "name": "batch_processing_time_ms",
-            "type": "u64"
-          },
-          {
-            "name": "cumulative_chains",
-            "type": "u32"
-          }
-        ]
-      }
-    },
-    {
       "name": "StateSyncData",
       "type": {
         "kind": "struct",
@@ -679,10 +638,6 @@
             "type": "i64"
           },
           {
-            "name": "processing_time_ms",
-            "type": "u64"
-          },
-          {
             "name": "batch_hash",
             "type": {
               "array": [
@@ -692,8 +647,8 @@
             }
           },
           {
-            "name": "target_met",
-            "type": "bool"
+            "name": "slot",
+            "type": "u64"
           }
         ]
       }
@@ -725,7 +680,7 @@
             }
           },
           {
-            "name": "processing_time_ms",
+            "name": "slot",
             "type": "u64"
           },
           {
@@ -770,16 +725,8 @@
             "type": "u32"
           },
           {
-            "name": "total_processing_time_ms",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "average_time_per_chain_ms",
-            "type": "u64"
-          },
-          {
-            "name": "target_met",
-            "type": "bool"
           }
         ]
       }
@@ -802,16 +749,12 @@
             "type": "i64"
           },
           {
-            "name": "processing_time_ms",
+            "name": "slot",
             "type": "u64"
           },
           {
             "name": "batches_processed",
             "type": "u32"
-          },
-          {
-            "name": "average_latency_ms",
-            "type": "u64"
           }
         ]
       }

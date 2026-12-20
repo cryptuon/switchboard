@@ -414,12 +414,8 @@
             "type": "u32"
           },
           {
-            "name": "processing_time_ms",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "target_met",
-            "type": "bool"
           }
         ]
       }
@@ -442,7 +438,7 @@
             "type": "i64"
           },
           {
-            "name": "processing_time_ms",
+            "name": "slot",
             "type": "u64"
           },
           {
@@ -509,7 +505,10 @@
             "type": "bool"
           },
           {
-            "name": "coordination_latency_ms",
+            "name": "last_updated_slot",
+            "docs": [
+              "Slot of the last verify_state / coordinate_immediate_state write."
+            ],
             "type": "u64"
           }
         ]
@@ -563,12 +562,12 @@
             "type": "u64"
           },
           {
-            "name": "processing_time_ms",
-            "type": "u64"
-          },
-          {
             "name": "coordination_timestamp",
             "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
           }
         ]
       }
@@ -628,12 +627,8 @@
             "type": "u32"
           },
           {
-            "name": "processing_time_ms",
+            "name": "slot",
             "type": "u64"
-          },
-          {
-            "name": "is_realtime",
-            "type": "bool"
           }
         ]
       }
