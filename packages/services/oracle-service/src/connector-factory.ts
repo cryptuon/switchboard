@@ -18,6 +18,12 @@ interface ChainConfig {
 }
 
 export class ConnectorFactory {
+  /**
+   * Chains outside the EVM have no official numeric chain id, so they use
+   * synthetic ids: 9999xxxx for mainnets, and the mainnet id plus 1000 for
+   * their testnets. The id keys on-chain state (the state-oracle PDA seeds),
+   * so every entry must have its own id; see tests/connector-factory.test.ts.
+   */
   private static chainConfigurations: { [chainName: string]: ChainConfig } = {
     // EVM Chains
     'ethereum': { chainId: 1, networkType: 'evm' },
@@ -81,23 +87,36 @@ export class ConnectorFactory {
     'optimism-goerli': { chainId: 420, networkType: 'evm', isTestnet: true },
     'base-goerli': { chainId: 84531, networkType: 'evm', isTestnet: true },
     'bsc-testnet': { chainId: 97, networkType: 'evm', isTestnet: true },
-    'avalanche-fuji': { chainId: 43113, networkType: 'evm', isTestnet: true },
     'fantom-testnet': { chainId: 4002, networkType: 'evm', isTestnet: true },
     'celo-alfajores': { chainId: 44787, networkType: 'evm', isTestnet: true },
 
-    // Non-EVM Testnets
-    'near-testnet': { chainId: 99990002, networkType: 'near', isTestnet: true },
-    'sui-testnet': { chainId: 99990003, networkType: 'move', isTestnet: true },
-    'aptos-testnet': { chainId: 99990004, networkType: 'move', isTestnet: true },
-    'cosmos-testnet': { chainId: 99990005, networkType: 'cosmos', isTestnet: true },
-    'solana-devnet': { chainId: 99990006, networkType: 'solana', isTestnet: true }
+    // Non-EVM Testnets (mainnet id + 1000). Solana is the coordination layer
+    // (solana-integration.ts), not a source chain, so it has no entry here.
+    'near-testnet': { chainId: 99991001, networkType: 'near', isTestnet: true },
+    'cosmos-testnet': { chainId: 99991002, networkType: 'cosmos', isTestnet: true },
+    'sui-testnet': { chainId: 99991004, networkType: 'move', isTestnet: true },
+    'aptos-testnet': { chainId: 99991005, networkType: 'move', isTestnet: true }
   };
+
+  /** Other names accepted for a registered chain (alias -> registry name). */
+  private static chainAliases: { [alias: string]: string } = {
+    'avalanche-fuji': 'fuji'
+  };
+
+  /**
+   * Resolve a chain name or alias to its registry name (lower case).
+   */
+  static resolveChainName(chainName: string): string {
+    const name = chainName.toLowerCase();
+    return this.chainAliases[name] ?? name;
+  }
 
   /**
    * Create a connector for the specified chain
    */
   static createConnector(chainName: string, rpcUrl: string): BaseConnector {
-    const chainConfig = this.chainConfigurations[chainName.toLowerCase()];
+    const name = this.resolveChainName(chainName);
+    const chainConfig = this.chainConfigurations[name];
 
     if (!chainConfig) {
       throw new Error(`Unsupported chain: ${chainName}`);
@@ -107,7 +126,7 @@ export class ConnectorFactory {
       rpcUrl,
       chainId: chainConfig.chainId!,
       networkType: (chainConfig.networkType as "evm" | "near" | "cosmos" | "move" | "wasm" | "custom") || "custom",
-      chainName: chainName.toLowerCase()
+      chainName: name
     };
 
     return this.createConnectorByType(config);
@@ -173,14 +192,14 @@ export class ConnectorFactory {
    * Check if a chain is supported
    */
   static isSupported(chainName: string): boolean {
-    return chainName.toLowerCase() in this.chainConfigurations;
+    return this.resolveChainName(chainName) in this.chainConfigurations;
   }
 
   /**
    * Check if a chain is a testnet
    */
   static isTestnet(chainName: string): boolean {
-    const config = this.chainConfigurations[chainName.toLowerCase()];
+    const config = this.chainConfigurations[this.resolveChainName(chainName)];
     return config?.isTestnet === true;
   }
 
@@ -202,7 +221,7 @@ export class ConnectorFactory {
    * Get chain configuration
    */
   static getChainConfig(chainName: string): Partial<ChainConnectorConfig> | null {
-    const config = this.chainConfigurations[chainName.toLowerCase()];
+    const config = this.chainConfigurations[this.resolveChainName(chainName)];
     if (config) {
       // Create a properly typed copy
       return {
