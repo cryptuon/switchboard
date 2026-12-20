@@ -1,0 +1,26 @@
+{
+  "data": {
+    "transactionEffects": {
+      "events": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "ev-2"
+        },
+        "nodes": [
+          {
+            "sequenceNumber": 1,
+            "contents": {
+              "type": {
+                "repr": "0x000000000000000000000000000000000000000000000000000000000000de42::pool::FeeEvent<0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI>"
+              },
+              "json": {
+                "pool": "0x9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+                "fee": "3"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

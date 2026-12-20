@@ -1,0 +1,14 @@
+{
+  "data": {
+    "checkpoint": {
+      "sequenceNumber": 2000,
+      "digest": "Ckpt2000xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "previousCheckpointDigest": "Ckpt1999xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "timestamp": "2024-12-19T00:24:50.123Z",
+      "networkTotalTransactions": 5004
+    },
+    "previous": {
+      "networkTotalTransactions": 5000
+    }
+  }
+}
