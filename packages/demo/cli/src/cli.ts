@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from 'commander';
+import { Command, CommanderError } from 'commander';
 import chalk from 'chalk';
 import { deployCommand } from './commands/deploy-simple';
 import { configCommand } from './commands/config-simple';
@@ -41,6 +41,9 @@ program.exitOverride();
 try {
   program.parse(process.argv);
 } catch (error) {
+  if (error instanceof CommanderError) {
+    process.exit(error.exitCode);
+  }
   if (error instanceof Error) {
     console.error(chalk.red('Error:'), error.message);
     process.exit(1);
