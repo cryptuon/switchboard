@@ -24,10 +24,10 @@
     "cli",
     "developer-tools"
   ],
-  "author": "Switchboard Team",
+  "author": "Cryptuon Research <contact@cryptuon.com>",
   "license": "MIT",
   "dependencies": {
-    "@switchboard/sdk": "file:../../sdk",
+    "@switchboard/sdk": "*",
     "commander": "^11.0.0",
     "inquirer": "^9.2.0",
     "chalk": "^4.1.2",
