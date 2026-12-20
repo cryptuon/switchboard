@@ -1,0 +1,31 @@
+{
+  "data": {
+    "transaction": {
+      "digest": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+      "sender": {
+        "address": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "gasInput": {
+        "gasPrice": "750"
+      },
+      "kind": {
+        "__typename": "ProgrammableTransaction"
+      },
+      "effects": {
+        "status": null,
+        "checkpoint": null,
+        "gasEffects": null,
+        "balanceChanges": {
+          "nodes": []
+        },
+        "events": {
+          "pageInfo": {
+            "hasNextPage": false,
+            "endCursor": null
+          },
+          "nodes": []
+        }
+      }
+    }
+  }
+}

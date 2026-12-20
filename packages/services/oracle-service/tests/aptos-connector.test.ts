@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AptosConnector } from '../src/connectors/aptos-connector';
 import { ConnectorFactory } from '../src/connector-factory';
-import { MoveConnector } from '../src/connectors/move-connector';
+import { SuiConnector } from '../src/connectors/sui-connector';
 import { BlockData, EventData, TransactionData } from '../src/connectors/base-connector';
 
 const fixture = (name: string): any =>
@@ -282,10 +282,10 @@ describe('AptosConnector', () => {
 });
 
 describe('ConnectorFactory routing for Move chains', () => {
-  it('builds an AptosConnector for aptos and keeps Sui on the placeholder', () => {
+  it('builds an AptosConnector for aptos and a SuiConnector for sui', () => {
     const aptos = ConnectorFactory.createConnector('aptos', NODE);
-    const sui = ConnectorFactory.createConnector('sui', 'https://fullnode.mainnet.sui.io');
+    const sui = ConnectorFactory.createConnector('sui', 'https://graphql.mainnet.sui.io/graphql');
     expect(aptos).toBeInstanceOf(AptosConnector);
-    expect(sui).toBeInstanceOf(MoveConnector);
+    expect(sui).toBeInstanceOf(SuiConnector);
   });
 });
