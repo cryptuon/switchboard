@@ -181,7 +181,7 @@ What can be said: Solana's slot time is about 400ms, and since the Alpenglow con
 
 ## 🤝 Contributing
 
-Pick an issue from the [roadmap board](https://github.com/orgs/cryptuon/projects/1) or the [`good first issue`](https://github.com/cryptuon/switchboard/labels/good%20first%20issue) label, comment to claim it, and open a PR with `Fixes #N`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Pick an issue from the [roadmap board](https://github.com/orgs/cryptuon/projects/1) or the [`good first issue`](https://github.com/cryptuon/switchboard/labels/good%20first%20issue) label, comment to claim it, and open a PR with `Fixes #N`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Security findings are public issues with the `security` label while the project is pre-launch; see [SECURITY.md](SECURITY.md) for the private option.
 
 ---
 
