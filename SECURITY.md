@@ -4,10 +4,10 @@ Switchboard is alpha software. The Solana programs and services have not been au
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue, discussion or pull request for a security problem.
+Switchboard is pre-launch. Security findings are tracked in **public issues** on purpose, so that fixes and discussion stay visible.
 
-1. **Preferred:** use GitHub private vulnerability reporting. Go to the [Security tab](https://github.com/cryptuon/switchboard/security) and choose **Report a vulnerability**.
-2. **Fallback:** email **contact@cryptuon.com** with the subject line `SECURITY: switchboard`.
+1. **Default:** open an issue with the `security` label: https://github.com/cryptuon/switchboard/issues/new
+2. **If a finding must stay private** (for example, it affects a deployment someone else runs), use **[Report a vulnerability](https://github.com/cryptuon/switchboard/security/advisories/new)** instead, or email **contact@cryptuon.com** with the subject line `SECURITY: switchboard`.
 
 Expect an initial acknowledgement within 72 hours.
 
@@ -22,7 +22,7 @@ Please include:
 
 We will work with you to confirm the issue, agree on severity, and prepare a fix. We ask that you:
 
-- Give us a reasonable window to ship a fix before public disclosure
+- If you reported privately, give us a reasonable window to ship a fix before disclosing it publicly
 - Test only against local validators, devnet deployments you control, or local services, never against other people's programs, infrastructure or data
 - Do not use a vulnerability beyond what is needed to demonstrate it
 
