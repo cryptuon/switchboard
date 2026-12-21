@@ -531,7 +531,8 @@ export class SuiConnector extends BaseConnector {
       } = await this.query(QUERY_MORE_EVENTS, { digest: tx.digest, after: pageInfo.endCursor });
       const page = data.transactionEffects?.events;
       if (!page) {
-        break;
+        // Do not acknowledge a checkpoint whose events were only partially fetched.
+        throw new Error(`incomplete event page for transaction ${tx.digest}`);
       }
       events.push(...page.nodes);
       pageInfo = page.pageInfo;
