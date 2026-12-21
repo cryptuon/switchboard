@@ -279,6 +279,47 @@ describe('SuiConnector', () => {
   });
 
   describe('subscriptions', () => {
+    it('retries a checkpoint without delivering partial events when a continuation page is missing', async () => {
+      jest.useFakeTimers();
+      const latest = fixture('latest.json');
+      const initial = mockService({
+        latest: { body: { data: { checkpoint: { ...latest.data.checkpoint, sequenceNumber: 1999 } } } }
+      });
+      const sui = connector('sui', ENDPOINT, 500);
+      await sui.connect();
+      try {
+        const blocks: number[] = [];
+        const events: string[] = [];
+        await sui.subscribeToBlocks(async block => {
+          blocks.push(block.blockNumber);
+        });
+        await sui.subscribeToEvents(async event => {
+          events.push(event.eventName);
+        }, [DEX_PADDED]);
+
+        initial.mockRestore();
+        const missing = mockService({
+          [`events ${SWAP_TX} ev-1`]: { body: { data: { transactionEffects: { events: null } } } }
+        });
+        await jest.advanceTimersByTimeAsync(500);
+        expect(requestKeys(missing)).toContain(`events ${SWAP_TX} ev-1`);
+        expect(blocks).toEqual([]);
+        expect(events).toEqual([]);
+
+        missing.mockRestore();
+        mockService();
+        await jest.advanceTimersByTimeAsync(500);
+        expect(blocks).toEqual([2000]);
+        expect(events).toEqual(['SwapEvent', 'FeeEvent']);
+
+        await jest.advanceTimersByTimeAsync(500);
+        expect(blocks).toEqual([2000]);
+        expect(events).toEqual(['SwapEvent', 'FeeEvent']);
+      } finally {
+        await sui.disconnect();
+      }
+    });
+
     it('polls new checkpoints and feeds every subscription from one poller', async () => {
       jest.useFakeTimers();
       const latest = fixture('latest.json');
