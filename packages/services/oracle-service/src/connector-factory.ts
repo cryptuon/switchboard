@@ -196,6 +196,23 @@ export class ConnectorFactory {
   }
 
   /**
+   * Check whether a registered chain has a dedicated working connector
+   * (excluding placeholder 'custom' entries such as starknet/flow).
+   */
+  static hasWorkingConnector(chainName: string): boolean {
+    const config = this.chainConfigurations[this.resolveChainName(chainName)];
+    if (!config) {
+      return false;
+    }
+    return (
+      config.networkType === 'evm' ||
+      config.networkType === 'near' ||
+      config.networkType === 'move' ||
+      config.networkType === 'cosmos'
+    );
+  }
+
+  /**
    * Check if a chain is a testnet
    */
   static isTestnet(chainName: string): boolean {
