@@ -30,7 +30,7 @@
     "lint:fix": "lerna run lint:fix",
     "format": "lerna run format",
     "test": "jest --config=test/jest.config.js",
-    "test:unit": "npm run build:core && npm test -w @switchboard/sdk -- --ci && npm test -w @switchboard/oracle-service -- --ci",
+    "test:unit": "npm run build:core && npm test -w @switchboard/sdk -- --ci && npm test -w @switchboard/oracle-service -- --ci && npm test -w @switchboard/cli -- --ci",
     "test:integration": "jest --selectProjects integration",
     "test:e2e": "jest --selectProjects e2e",
     "test:performance": "jest --selectProjects performance",

@@ -11,6 +11,7 @@ describe('Demo CLI networks command', () => {
 
       const listedNames = groups.flatMap((group) => group.chains.map((chain) => chain.name));
       expect(listedNames.length).toBeGreaterThan(0);
+      expect(new Set(listedNames).size).toBe(listedNames.length);
 
       for (const name of listedNames) {
         expect(ConnectorFactory.isSupported(name)).toBe(true);

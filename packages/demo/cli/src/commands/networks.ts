@@ -91,6 +91,8 @@ export function getListedNetworkGroups(options: NetworksFilterOptions = {}): {
   const onlyMainnet = Boolean(options.mainnet || options.prodMode);
 
   const groups: NetworkGroup[] = [];
+  const seen = new Set<string>();
+  const deduplicate = !options.category;
   for (const category of requestedCategories) {
     if (!supported[category] || !CATEGORY_TITLES[category]) {
       return { groups: [], unknownCategory: category };
@@ -108,6 +110,13 @@ export function getListedNetworkGroups(options: NetworksFilterOptions = {}): {
       .filter((entry) => {
         if (onlyTestnet) return entry.isTestnet;
         if (onlyMainnet) return !entry.isTestnet;
+        if (deduplicate && category !== 'testnet' && entry.isTestnet) return false;
+        return true;
+      })
+      .filter((entry) => {
+        if (!deduplicate) return true;
+        if (seen.has(entry.name)) return false;
+        seen.add(entry.name);
         return true;
       });
 
