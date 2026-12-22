@@ -37,7 +37,7 @@
     "test:watch": "jest --watch --selectProjects unit",
     "test:coverage": "jest --coverage --selectProjects unit integration",
     "test:ci": "jest --ci --coverage --maxWorkers=2",
-    "typecheck": "npm run build:core && npm run build -w @switchboard/sdk && tsc --noEmit -p packages/demo/cli && tsc --noEmit -p packages/services/billing-service && tsc --noEmit -p packages/services/fee-oracle && tsc --noEmit -p packages/services/shared && tsc --noEmit -p packages/services/sync-service && tsc --noEmit -p packages/services/core-engine && tsc --noEmit -p packages/services/customer-api",
+    "typecheck": "npm run build:core && npm run build -w @switchboard/sdk && tsc --noEmit -p packages/demo/cli && tsc --noEmit -p packages/services/billing-service && tsc --noEmit -p packages/services/fee-oracle && tsc --noEmit -p packages/services/shared && tsc --noEmit -p packages/services/sync-service && tsc --noEmit -p packages/services/core-engine && tsc --noEmit -p packages/services/customer-api && tsc --noEmit -p packages/services/api",
     "release": "lerna version && lerna publish",
     "docker:build": "docker-compose build",
     "docker:up": "docker-compose up -d",

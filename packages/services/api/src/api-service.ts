@@ -142,24 +142,33 @@ export class ApiService extends BaseService {
       }
 
       // Initialize database connection
-      this.databaseManager = new DatabaseConnectionManager({
-        uri: config.database.url,
-        options: config.database.options || {},
-        logger: this.logger,
-        retryAttempts: 3,
-        retryDelay: 1000
-      });
+      this.databaseManager = new DatabaseConnectionManager(
+        {
+          maxRetries: 3,
+          retryDelayMs: 1000,
+          ...config.database.options,
+          url: config.database.url,
+        },
+        this.config.name,
+        this.logger,
+        this.retryManager,
+        this.metricsCollector
+      );
 
       await this.databaseManager.connect();
 
       // Initialize JWT manager
-      this.jwtManager = new JWTManager({
-        secretKey: config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
-        issuer: config.name,
-        audience: 'switchboard-api',
-        accessTokenExpiry: '15m',
-        refreshTokenExpiry: '7d'
-      });
+      this.jwtManager = new JWTManager(
+        {
+          secretKey:
+            config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
+          issuer: config.name,
+          expiresIn: '15m',
+          refreshExpiresIn: '7d',
+          saltRounds: 12,
+        },
+        this.logger
+      );
 
       // Initialize user repository
       this.userRepository = new UserRepository(
@@ -169,17 +178,18 @@ export class ApiService extends BaseService {
       );
 
       // Initialize auth middleware
-      this.authMiddleware = new AuthMiddleware(
-        this.jwtManager,
-        this.userRepository,
-        this.logger,
-        {
-          rateLimitWindow: 15 * 60 * 1000, // 15 minutes
-          rateLimitMax: 100,
-          enableApiKeys: true,
-          enableRefreshTokens: true
-        }
-      );
+      const userRepository = this.userRepository;
+      this.authMiddleware = new AuthMiddleware({
+        jwtManager: this.jwtManager,
+        logger: this.logger,
+        metricsCollector: this.metricsCollector,
+        getUserById: id => userRepository.findById(id),
+        getAPIKeyById: id => userRepository.findAPIKeyById(id),
+        rateLimitConfig: {
+          windowMs: 15 * 60 * 1000, // 15 minutes
+          maxRequests: 100,
+        },
+      });
 
       this.logger.info('Authentication system initialized successfully');
 
@@ -731,15 +741,7 @@ export class ApiService extends BaseService {
         const user = await this.userRepository!.createUser(userData);
 
         // Generate tokens
-        const tokens = await this.jwtManager!.generateToken({
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          permissions: user.permissions,
-          isActive: user.isActive,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt
-        });
+        const tokens = await this.jwtManager!.generateToken(user);
 
         this.metricsCollector?.recordAuthOperation('register', true, timer?.() || 0);
 
@@ -773,7 +775,7 @@ export class ApiService extends BaseService {
           this.metricsCollector?.recordAuthOperation('login', false, timer?.() || 0);
           throw new ServiceError(
             'Invalid credentials',
-            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTHENTICATION_ERROR,
             401,
             undefined,
             this.config.name
@@ -786,7 +788,7 @@ export class ApiService extends BaseService {
           this.metricsCollector?.recordAuthOperation('login', false, timer?.() || 0);
           throw new ServiceError(
             'Invalid credentials',
-            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTHENTICATION_ERROR,
             401,
             undefined,
             this.config.name
@@ -797,15 +799,7 @@ export class ApiService extends BaseService {
         await this.userRepository!.updateLastLogin(user.id);
 
         // Generate tokens
-        const tokens = await this.jwtManager!.generateToken({
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          permissions: user.permissions,
-          isActive: user.isActive,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt
-        });
+        const tokens = await this.jwtManager!.generateToken(user);
 
         this.metricsCollector?.recordAuthOperation('login', true, timer?.() || 0);
 
@@ -828,11 +822,9 @@ export class ApiService extends BaseService {
     });
 
     // Token refresh
-    authRouter.post('/refresh', async (req: Request, res: Response, next: NextFunction) => {
+    authRouter.post('/refresh', async (req: Request, _res: Response, next: NextFunction) => {
       try {
         const { refreshToken } = req.body;
-        const timer = this.metricsCollector?.createTimer();
-
         if (!refreshToken) {
           throw new ServiceError(
             'Refresh token required',
@@ -843,16 +835,14 @@ export class ApiService extends BaseService {
           );
         }
 
-        // Verify refresh token and generate new tokens
-        const tokens = await this.jwtManager!.refreshToken(refreshToken);
-
-        this.metricsCollector?.recordAuthOperation('refresh', true, timer?.() || 0);
-
-        res.json({
-          success: true,
-          data: { tokens }
-        });
-
+        // The shared JWT manager does not support token refresh.
+        throw new ServiceError(
+          'Token refresh is not implemented yet',
+          ErrorCode.SERVICE_UNAVAILABLE,
+          501,
+          undefined,
+          this.config.name
+        );
       } catch (error) {
         this.metricsCollector?.recordAuthOperation('refresh', false, 0);
         next(error);
@@ -866,24 +856,14 @@ export class ApiService extends BaseService {
         const user = (req as any).user;
         const timer = this.metricsCollector?.createTimer();
 
-        // Generate API key
-        const apiKeyData = {
-          id: `key_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          userId: user.id,
-          name,
-          key: this.jwtManager!.generateAPIKey(),
-          permissions,
-          isActive: true,
-          expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000) : undefined,
-          createdAt: new Date()
-        };
-
-        // Hash the key before storing
-        const keyHash = await this.jwtManager!.hashPassword(apiKeyData.key);
-        const apiKey = await this.userRepository!.createAPIKey({
-          ...apiKeyData,
-          keyHash
-        });
+        const { apiKey: rawKey, keyData } =
+          await this.jwtManager!.generateAPIKey(user.id, name, permissions);
+        if (expiresInDays) {
+          keyData.expiresAt = new Date(
+            Date.now() + expiresInDays * 24 * 60 * 60 * 1000
+          );
+        }
+        const apiKey = await this.userRepository!.createAPIKey(keyData);
 
         this.metricsCollector?.recordAuthOperation('create-api-key', true, timer?.() || 0);
 
@@ -892,7 +872,7 @@ export class ApiService extends BaseService {
           data: {
             id: apiKey.id,
             name: apiKey.name,
-            key: apiKeyData.key, // Only return the raw key once
+            key: rawKey, // Only return the raw key once
             permissions: apiKey.permissions,
             expiresAt: apiKey.expiresAt,
             createdAt: apiKey.createdAt
