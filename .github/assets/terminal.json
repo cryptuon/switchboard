@@ -1,0 +1,11 @@
+{
+  "title": "switchboard: oracle-service and SDK unit tests (offline, RPC and Solana mocked)",
+  "cwd": ".",
+  "setup": {"note": "Run from the repository root with Node 22 after `npm ci && npm run build:core`: python3 <path-to>/termshow.py .github/assets/terminal.json .github/assets/terminal.svg"},
+  "steps": [
+    {"cmd": "# Chain connectors (EVM, Cosmos, NEAR, Aptos, Sui) and the Solana instruction builder"},
+    {"cmd": "npm test -w @switchboard/oracle-service -- --ci 2>&1 | grep -E '^(PASS|FAIL|Tests:)'", "max_lines": 12, "timeout": 300},
+    {"cmd": "# The TypeScript SDK client"},
+    {"cmd": "npm test -w @switchboard/sdk -- --ci 2>&1 | grep -E '^(PASS|FAIL|Tests:)'", "max_lines": 6, "timeout": 300}
+  ]
+}
