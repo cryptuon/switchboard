@@ -11,7 +11,7 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import Joi from 'joi';
 
-import { StreamingStateOracle } from '@switchboard/oracle-service';
+import { ConnectorFactory, StreamingStateOracle } from '@switchboard/oracle-service';
 import {
   BaseService,
   ServiceConfig,
@@ -624,6 +624,7 @@ export class ApiService extends BaseService {
           name: chainName,
           rpcUrl: rpcUrl.replace(/\/[a-zA-Z0-9]+$/, '/***'), // Mask API keys
           chainId: this.getChainId(chainName),
+          caip2: ConnectorFactory.getCaip2(chainName),
           status: systemStatus.connectedChains.includes(chainName) ? 'healthy' : 'unhealthy',
           isStreaming: systemStatus.connectedChains.includes(chainName),
           bufferSize: metrics.bufferSizes[chainName] || 0,

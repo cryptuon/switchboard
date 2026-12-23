@@ -37,7 +37,7 @@ Switchboard supports a comprehensive list of blockchain networks for maximum rea
 | **Sui** | 99990004 | Narwhal/Bullshark | ✅ Fully Supported |
 | **Aptos** | 99990005 | AptosBFT | ✅ Fully Supported |
 
-*_Custom chain IDs used for non-EVM chains_
+*_Custom chain IDs used for non-EVM chains. Every chain also has a CAIP-2 id (a project-local one for NEAR); see [Chain identifiers](CHAIN_IDS.md)._
 
 ### 🌟 Emerging Networks
 

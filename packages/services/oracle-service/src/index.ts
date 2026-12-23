@@ -8,6 +8,8 @@
 import { Connection } from '@solana/web3.js';
 import { ConnectorFactory } from './connector-factory';
 import { BaseConnector, ChainStateData } from './connectors/base-connector';
+
+export { ConnectorFactory };
 import { SolanaIntegration } from './solana-integration';
 import { StreamingStateOracle } from './streaming-state-oracle';
 
