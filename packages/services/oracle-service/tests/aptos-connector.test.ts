@@ -56,7 +56,7 @@ function requestedPaths(spy: jest.SpyInstance): string[] {
 
 function connector(chainName = 'aptos', rpcUrl = NODE, pollIntervalMs?: number): AptosConnector {
   return new AptosConnector(
-    { rpcUrl, chainId: 99990005, networkType: 'move', chainName },
+    { rpcUrl, chainId: 99990005, caip2: ConnectorFactory.getCaip2(chainName)!, networkType: 'move', chainName },
     pollIntervalMs === undefined ? {} : { pollIntervalMs }
   );
 }

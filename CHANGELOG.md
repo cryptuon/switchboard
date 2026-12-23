@@ -15,12 +15,14 @@ No version has been tagged yet. Switchboard is alpha, not audited and not deploy
 - A TypeScript oracle service that reads EVM chains over JSON-RPC/WebSocket, plus connectors that read NEAR JSON-RPC, CometBFT RPC (Cosmos), the Aptos fullnode REST API and Sui checkpoints over GraphQL RPC.
 - Oracle-service Solana instructions are built from the program IDL.
 - A TypeScript SDK and a demo CLI (now an npm workspace).
-- Every registry chain has a CAIP-2 id (`ConnectorFactory.getCaip2`), and the `/chains` responses include it; `docs/CHAIN_IDS.md` explains the ids and the planned on-chain key.
+- Every registry chain has a CAIP-2 id (`ConnectorFactory.getCaip2`), and the `/chains` responses include it; `docs/CHAIN_IDS.md` explains the ids and the on-chain key.
 
 ### Changed
 
 - The programs emit the slot instead of an on-chain latency figure, and reject an empty chain list.
 - Every registry chain has its own chain id.
+- The programs take a CAIP-2 id instead of a `u32` chain id and key their accounts by its SHA-256. Account addresses and layouts, instruction arguments and events change.
+- The Cosmos connector checks that a `cosmos-testnet` node serves the network in the registry (`provider`).
 - The SYNC token design was withdrawn from the whitepaper; the project has no token.
 - README latency and chain-count claims were replaced with the current state.
 

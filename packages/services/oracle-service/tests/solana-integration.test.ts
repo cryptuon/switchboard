@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import { BN, BorshInstructionCoder } from '@coral-xyz/anchor';
 import { SolanaIntegration } from '../src/solana-integration';
 import { ChainStateData } from '../src/connectors/base-connector';
@@ -15,8 +15,9 @@ const anchorDiscriminator = (name: string): Buffer =>
 
 const blockHash = '0x' + 'ab'.repeat(32);
 
-const chainState = (chainId: number, blockNumber: number): ChainStateData => ({
-  chainId,
+const chainState = (caip2: string, blockNumber: number): ChainStateData => ({
+  chainId: 1,
+  caip2,
   chainName: 'ethereum',
   blockData: {
     blockNumber,
@@ -39,9 +40,12 @@ const decode = (idl: unknown, data: Buffer) => {
   return decoded;
 };
 
-const statePda = (chainId: number): PublicKey =>
+// The programs hash the CAIP-2 string themselves; this mirrors their seed.
+const sha256 = (text: string): Buffer => createHash('sha256').update(text).digest();
+
+const statePda = (caip2: string): PublicKey =>
   PublicKey.findProgramAddressSync(
-    [Buffer.from('state'), new BN(chainId).toArrayLike(Buffer, 'le', 4)],
+    [Buffer.from('state'), sha256(caip2)],
     STATE_ORACLE_ID
   )[0];
 
@@ -54,15 +58,16 @@ describe('SolanaIntegration instruction encoding', () => {
   });
 
   it('encodes coordinate_immediate_state with the Anchor discriminator and Borsh layout', async () => {
-    const ix = await integration.buildCoordinateImmediateStateInstruction(chainState(1, 19_000_000));
+    const ix = await integration.buildCoordinateImmediateStateInstruction(chainState('eip155:1', 19_000_000));
 
     expect(ix.programId.equals(STATE_ORACLE_ID)).toBe(true);
     expect(ix.data.subarray(0, 8)).toEqual(anchorDiscriminator('coordinate_immediate_state'));
 
-    // ChainStateData: chain_id u32, block_number u64, block_hash Vec<u8>,
+    // ChainStateData: caip2 String, block_number u64, block_hash Vec<u8>,
     // timestamp i64, transactions Vec<TransactionData>
     const expectedArgs = Buffer.concat([
-      new BN(1).toArrayLike(Buffer, 'le', 4),
+      new BN(8).toArrayLike(Buffer, 'le', 4),
+      Buffer.from('eip155:1'),
       new BN(19_000_000).toArrayLike(Buffer, 'le', 8),
       new BN(32).toArrayLike(Buffer, 'le', 4),
       Buffer.from('ab'.repeat(32), 'hex'),
@@ -72,48 +77,74 @@ describe('SolanaIntegration instruction encoding', () => {
     expect(ix.data.subarray(8)).toEqual(expectedArgs);
 
     expect(ix.keys.map(k => [k.pubkey.toBase58(), k.isSigner, k.isWritable])).toEqual([
-      [statePda(1).toBase58(), false, true],
+      [statePda('eip155:1').toBase58(), false, true],
       [payer.publicKey.toBase58(), true, true]
     ]);
   });
 
   it('round-trips coordinate_immediate_state through the IDL coder', async () => {
-    const ix = await integration.buildCoordinateImmediateStateInstruction(chainState(137, 52_000_001));
+    const ix = await integration.buildCoordinateImmediateStateInstruction(chainState('eip155:137', 52_000_001));
     const decoded = decode(stateOracleIdl, ix.data);
 
     expect(decoded.name).toBe('coordinate_immediate_state');
     const data = (decoded.data as { chain_data: Record<string, unknown> }).chain_data;
-    expect(data.chain_id).toBe(137);
+    expect(data.caip2).toBe('eip155:137');
     expect((data.block_number as BN).toNumber()).toBe(52_000_001);
     expect(Buffer.from(data.block_hash as Buffer).toString('hex')).toBe('ab'.repeat(32));
     expect((data.timestamp as BN).toNumber()).toBe(1_765_000_000);
     expect(data.transactions).toEqual([]);
   });
 
-  it('encodes verify_state with its discriminator and the chain id argument', async () => {
-    const ix = await integration.buildVerifyStateInstruction(chainState(56, 40_000_000));
+  it('encodes verify_state with its discriminator and the CAIP-2 id', async () => {
+    const ix = await integration.buildVerifyStateInstruction(chainState('cosmos:cosmoshub-4', 40_000_000));
 
     expect(ix.data.subarray(0, 8)).toEqual(anchorDiscriminator('verify_state'));
     const decoded = decode(stateOracleIdl, ix.data);
     expect(decoded.name).toBe('verify_state');
-    expect((decoded.data as { chain_id: number }).chain_id).toBe(56);
-    expect(ix.keys[0].pubkey.equals(statePda(56))).toBe(true);
+    expect((decoded.data as { chain_data: { caip2: string } }).chain_data.caip2).toBe('cosmos:cosmoshub-4');
+    expect(ix.keys[0].pubkey.equals(statePda('cosmos:cosmoshub-4'))).toBe(true);
     expect(ix.keys[2].pubkey.toBase58()).toBe('11111111111111111111111111111111');
   });
 
   it('encodes sync_state for the coordinator program', async () => {
-    const ix = await integration.buildSyncStateInstruction(42, [chainState(1, 10), chainState(137, 20)]);
+    const ix = await integration.buildSyncStateInstruction(42, [
+      chainState('eip155:1', 10),
+      chainState('sui:mainnet', 20)
+    ]);
 
     expect(ix.programId.equals(COORDINATOR_ID)).toBe(true);
     expect(ix.data.subarray(0, 8)).toEqual(anchorDiscriminator('sync_state'));
     const decoded = decode(coordinatorIdl, ix.data);
     expect(decoded.name).toBe('sync_state');
     const sync = (decoded.data as {
-      sync_data: { sync_id: BN; chain_states: { chain_id: number; state_hash: number[] }[] };
+      sync_data: { sync_id: BN; chain_states: { caip2: string; state_hash: number[] }[] };
     }).sync_data;
     expect(sync.sync_id.toNumber()).toBe(42);
-    expect(sync.chain_states.map(c => c.chain_id)).toEqual([1, 137]);
+    expect(sync.chain_states.map(c => c.caip2)).toEqual(['eip155:1', 'sui:mainnet']);
     expect(Buffer.from(sync.chain_states[0].state_hash).toString('hex')).toBe('ab'.repeat(32));
+  });
+
+  it('keeps a full sync_state batch of the longest ids within one transaction', async () => {
+    const longest = `abcdefgh:${'x'.repeat(32)}`;
+    const ix = await integration.buildSyncStateInstruction(
+      42,
+      Array.from({ length: 12 }, () => chainState(longest, 10))
+    );
+    const transaction = new Transaction({
+      feePayer: payer.publicKey,
+      blockhash: '11111111111111111111111111111111',
+      lastValidBlockHeight: 1
+    }).add(ix);
+    transaction.sign(payer);
+
+    // serialize() throws above 1232 bytes
+    expect(transaction.serialize().length).toBeLessThanOrEqual(1232);
+  });
+
+  it('refuses a chain id that is not CAIP-2', async () => {
+    await expect(integration.buildVerifyStateInstruction(chainState('99990004', 1))).rejects.toThrow(
+      'Not a CAIP-2 chain id'
+    );
   });
 });
 
@@ -139,7 +170,7 @@ describe('SolanaIntegration failure reporting', () => {
     const connection = fakeConnection({ InstructionError: [0, { Custom: 6007 }] });
     const integration = new SolanaIntegration({ connection, payerKeypair: Keypair.generate() });
 
-    await expect(integration.coordinateImmediateState(chainState(1, 5))).rejects.toThrow(/failed/);
+    await expect(integration.coordinateImmediateState(chainState('eip155:1', 5))).rejects.toThrow(/failed/);
     expect(connection.confirmTransaction).toHaveBeenCalledTimes(1);
     expect(integration.getCoordinationMetrics().successRate).toBeLessThan(100);
   });
@@ -148,6 +179,6 @@ describe('SolanaIntegration failure reporting', () => {
     const connection = fakeConnection(null);
     const integration = new SolanaIntegration({ connection, payerKeypair: Keypair.generate() });
 
-    await expect(integration.coordinateImmediateState(chainState(1, 5))).resolves.toBe('sig1111');
+    await expect(integration.coordinateImmediateState(chainState('eip155:1', 5))).resolves.toBe('sig1111');
   });
 });

@@ -95,25 +95,7 @@
       "accounts": [
         {
           "name": "state_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  116,
-                  97,
-                  116,
-                  101
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chain_data.chain_id"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -198,25 +180,7 @@
       "accounts": [
         {
           "name": "state_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  116,
-                  97,
-                  116,
-                  101
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chain_id"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -236,10 +200,6 @@
               "name": "ChainStateData"
             }
           }
-        },
-        {
-          "name": "chain_id",
-          "type": "u32"
         }
       ]
     }
@@ -397,6 +357,11 @@
       "code": 6008,
       "name": "InvalidChainConfig",
       "msg": "Invalid chain configuration"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidChainId",
+      "msg": "Chain id is not a CAIP-2 id"
     }
   ],
   "types": [
@@ -442,21 +407,20 @@
             "type": "u64"
           },
           {
-            "name": "chain_ids",
+            "name": "chain_keys",
             "type": {
-              "array": [
-                "u32",
-                100
-              ]
+              "vec": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
             }
           },
           {
             "name": "block_numbers",
             "type": {
-              "array": [
-                "u64",
-                100
-              ]
+              "vec": "u64"
             }
           }
         ]
@@ -468,8 +432,13 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",
@@ -520,8 +489,11 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "block_number",
@@ -554,8 +526,13 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",
@@ -590,8 +567,13 @@
             "type": "i64"
           },
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           }
         ]
       }
@@ -602,8 +584,13 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",
@@ -671,8 +658,13 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",

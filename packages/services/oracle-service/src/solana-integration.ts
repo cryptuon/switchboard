@@ -13,6 +13,7 @@ import {
   SendOptions
 } from '@solana/web3.js';
 import { BN, Program, Provider, web3 } from '@coral-xyz/anchor';
+import { chainKey } from './caip2';
 import { ChainStateData } from './connectors/base-connector';
 import stateOracleIdl from './idl/state_oracle.json';
 import coordinatorIdl from './idl/coordinator.json';
@@ -24,7 +25,7 @@ const STATE_ORACLE_PROGRAM_ID = new PublicKey(stateOracleIdl.address);
 const COORDINATOR_PROGRAM_ID = new PublicKey(coordinatorIdl.address);
 
 // sync_state is called with at most this many chains, which keeps the
-// transaction well under Solana's 1232-byte limit.
+// transaction under Solana's 1232-byte limit even with the longest CAIP-2 ids.
 const MAX_CHAINS_PER_SYNC = 10;
 
 export interface SolanaIntegrationConfig {
@@ -130,9 +131,9 @@ export class SolanaIntegration {
    */
   async buildVerifyStateInstruction(chainState: ChainStateData): Promise<TransactionInstruction> {
     return this.stateOracleProgram.methods
-      .verifyState(this.toProgramChainState(chainState), chainState.chainId)
+      .verifyState(this.toProgramChainState(chainState))
       .accountsPartial({
-        stateAccount: this.stateAccountAddress(chainState.chainId),
+        stateAccount: this.stateAccountAddress(chainState.caip2),
         authority: this.payerKeypair.publicKey
       })
       .instruction();
@@ -143,7 +144,7 @@ export class SolanaIntegration {
    */
   async buildSyncStateInstruction(syncId: number, stateData: ChainStateData[]): Promise<TransactionInstruction> {
     const chainStates = stateData.slice(0, MAX_CHAINS_PER_SYNC).map(state => ({
-      chainId: state.chainId,
+      caip2: state.caip2,
       blockNumber: new BN(state.blockData.blockNumber),
       stateHash: Array.from(this.toFixedBytes(this.blockHashBytes(state.blockData.blockHash), 32))
     }));
@@ -164,44 +165,36 @@ export class SolanaIntegration {
     return this.stateOracleProgram.methods
       .coordinateImmediateState(this.toProgramChainState(stateChange))
       .accountsPartial({
-        stateAccount: this.stateAccountAddress(stateChange.chainId),
+        stateAccount: this.stateAccountAddress(stateChange.caip2),
         authority: this.payerKeypair.publicKey
       })
       .instruction();
   }
 
   /**
-   * Get stored state data for a specific chain
+   * Get stored state data for a specific chain, given its CAIP-2 id
    */
-  async getStoredChainState(chainId: number): Promise<any | null> {
+  async getStoredChainState(caip2: string): Promise<any | null> {
     try {
-      const [stateAccount] = await PublicKey.findProgramAddress(
-        [
-          Buffer.from('state'),
-          new BN(chainId).toArrayLike(Buffer, 'le', 4)
-        ],
-        this.stateOracleProgramId
-      );
-
-      const accountInfo = await this.connection.getAccountInfo(stateAccount);
+      const accountInfo = await this.connection.getAccountInfo(this.stateAccountAddress(caip2));
 
       if (!accountInfo) {
-        console.log(`No stored state found for chain ${chainId}`);
+        console.log(`No stored state found for chain ${caip2}`);
         return null;
       }
 
       // Parse account data (simplified - would need proper deserialization)
       const data = accountInfo.data;
-      console.log(`Retrieved stored state for chain ${chainId}: ${data.length} bytes`);
+      console.log(`Retrieved stored state for chain ${caip2}: ${data.length} bytes`);
 
       return {
-        chainId,
+        caip2,
         dataLength: data.length,
         lastUpdated: new Date().toISOString()
       };
 
     } catch (error) {
-      console.error(`Failed to get stored state for chain ${chainId}:`, error);
+      console.error(`Failed to get stored state for chain ${caip2}:`, error);
       return null;
     }
   }
@@ -238,9 +231,9 @@ export class SolanaIntegration {
 
   // Helpers
 
-  private stateAccountAddress(chainId: number): PublicKey {
+  private stateAccountAddress(caip2: string): PublicKey {
     const [stateAccount] = PublicKey.findProgramAddressSync(
-      [Buffer.from('state'), new BN(chainId).toArrayLike(Buffer, 'le', 4)],
+      [Buffer.from('state'), chainKey(caip2)],
       this.stateOracleProgramId
     );
     return stateAccount;
@@ -260,7 +253,7 @@ export class SolanaIntegration {
    */
   private toProgramChainState(chainState: ChainStateData) {
     return {
-      chainId: chainState.chainId,
+      caip2: chainState.caip2,
       blockNumber: new BN(chainState.blockData.blockNumber),
       blockHash: this.blockHashBytes(chainState.blockData.blockHash),
       timestamp: new BN(chainState.blockData.timestamp),

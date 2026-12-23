@@ -16,25 +16,29 @@ describe("coordinator", () => {
   const program = anchor.workspace.Coordinator as Program<Coordinator>;
   const authority = provider.wallet.publicKey;
 
-  const leBytes = (value: number, size: 4 | 8): Uint8Array => {
-    const bytes = new Uint8Array(size);
-    const view = new DataView(bytes.buffer);
-    // Test values stay below 2^32, so the high half of a u64 is zero.
-    view.setUint32(0, value, true);
-    return bytes;
+  const pda = (seed: string, value: Uint8Array): PublicKey =>
+    PublicKey.findProgramAddressSync([anchor.utils.bytes.utf8.encode(seed), value], program.programId)[0];
+
+  const syncPda = (syncId: number): PublicKey => {
+    const bytes = new Uint8Array(8);
+    // Test values stay below 2^32, so the high half of the u64 is zero.
+    new DataView(bytes.buffer).setUint32(0, syncId, true);
+    return pda("sync", bytes);
   };
 
-  const pda = (seed: string, value: number, size: 4 | 8): PublicKey =>
-    PublicKey.findProgramAddressSync(
-      [anchor.utils.bytes.utf8.encode(seed), leBytes(value, size)],
-      program.programId
-    )[0];
+  // The program computes this key itself; the test derives it independently.
+  const chainKey = (caip2: string): Uint8Array =>
+    Uint8Array.from(createHash("sha256").update(caip2, "utf8").digest());
 
-  const chainSync = (chainId: number, blockNumber: number) => ({
-    chainId,
+  const chainPda = (caip2: string): PublicKey => pda("chain", chainKey(caip2));
+
+  const chainSync = (caip2: string, blockNumber: number) => ({
+    caip2,
     blockNumber: new BN(blockNumber),
-    stateHash: Array.from({ length: 32 }, (_, i) => (i * chainId) % 256),
+    stateHash: Array.from({ length: 32 }, (_, i) => (i * blockNumber) % 256),
   });
+
+  const invalidIds = ["", "ethereum", "EIP155:1", "eip155:", "ab:1", "eip155:1:2", `eip155:${"1".repeat(33)}`];
 
   const transactionOf = (signature: string) =>
     provider.connection.getTransaction(signature, {
@@ -77,29 +81,58 @@ describe("coordinator", () => {
     const syncId = 7;
 
     it("records the synced chains in the sync PDA", async () => {
-      const chainStates = [chainSync(1, 100), chainSync(137, 200)];
+      const chainStates = [chainSync("eip155:1", 100), chainSync("sui:mainnet", 200)];
       const signature = await program.methods
         .syncState({ syncId: new BN(syncId), chainStates })
         .accountsPartial({
-          syncAccount: pda("sync", syncId, 8),
+          syncAccount: syncPda(syncId),
           authority,
           systemProgram: SystemProgram.programId,
         })
         .rpc({ commitment: "confirmed" });
 
-      const status = await program.account.syncStatus.fetch(pda("sync", syncId, 8));
+      const status = await program.account.syncStatus.fetch(syncPda(syncId));
       expect(status.syncId.toNumber()).to.equal(syncId);
       const batch = createHash("sha256");
       for (const chain of chainStates) {
-        batch.update(leBytes(chain.chainId, 4)).update(chain.blockNumber.toBuffer("le", 8));
+        batch.update(chainKey(chain.caip2)).update(chain.blockNumber.toBuffer("le", 8));
       }
       expect(status.batchHash).to.deep.equal(Array.from(batch.digest()));
       expect(status.chainCount).to.equal(2);
       expect(status.successfullySynced).to.equal(2);
       expect(status.isStreaming).to.equal(true);
-      expect(status.recentChains[1].chainId).to.equal(137);
+      expect(status.recentChains).to.have.length(2);
+      expect(status.recentChains[1].chainKey).to.deep.equal(Array.from(chainKey("sui:mainnet")));
       expect(status.recentChains[1].blockNumber.toNumber()).to.equal(200);
       expect(status.slot.toNumber()).to.equal(await expectSlotOnly(signature, "stateSynchronized"));
+    });
+
+    it("replaces the chains of the previous sync", async () => {
+      await program.methods
+        .syncState({ syncId: new BN(syncId), chainStates: [chainSync("aptos:1", 300)] })
+        .accountsPartial({
+          syncAccount: syncPda(syncId),
+          authority,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc({ commitment: "confirmed" });
+
+      const status = await program.account.syncStatus.fetch(syncPda(syncId));
+      expect(status.recentChains.map((c) => c.chainKey)).to.deep.equal([Array.from(chainKey("aptos:1"))]);
+    });
+
+    it("rejects a chain id that is not CAIP-2", async () => {
+      await expectError(
+        program.methods
+          .syncState({ syncId: new BN(9), chainStates: [chainSync("99990004", 1)] })
+          .accountsPartial({
+            syncAccount: syncPda(9),
+            authority,
+            systemProgram: SystemProgram.programId,
+          })
+          .rpc(),
+        "InvalidChainId"
+      );
     });
 
     it("rejects an empty list of chain states", async () => {
@@ -107,7 +140,7 @@ describe("coordinator", () => {
         program.methods
           .syncState({ syncId: new BN(8), chainStates: [] })
           .accountsPartial({
-            syncAccount: pda("sync", 8, 8),
+            syncAccount: syncPda(8),
             authority,
             systemProgram: SystemProgram.programId,
           })
@@ -131,12 +164,19 @@ describe("coordinator", () => {
 
     it("records the coordination and its slot", async () => {
       const coordination = Keypair.generate();
-      const signature = await coordinate([chainSync(1, 10), chainSync(2, 20), chainSync(3, 30)], coordination);
+      const signature = await coordinate(
+        [chainSync("eip155:1", 10), chainSync("eip155:10", 20), chainSync("cosmos:cosmoshub-4", 30)],
+        coordination
+      );
 
       const state = await program.account.unlimitedCoordinationState.fetch(coordination.publicKey);
       expect(state.totalChains).to.equal(3);
       expect(state.batchesProcessed).to.equal(1);
       expect(state.slot.toNumber()).to.equal(await expectSlotOnly(signature, "unlimitedCoordination"));
+    });
+
+    it("rejects a chain id that is not CAIP-2", async () => {
+      await expectError(coordinate([chainSync("eip155:1", 10), chainSync("eip155", 20)]), "InvalidChainId");
     });
 
     it("rejects an empty list instead of panicking", async () => {
@@ -146,27 +186,72 @@ describe("coordinator", () => {
 
   describe("register_chain", () => {
     const chainConfig = {
-      chainId: 42161,
+      caip2: "eip155:42161",
       name: "arbitrum-one",
       chainType: { arbitrum: {} },
       coordinationPriority: 1,
     };
 
-    it("creates the chain registry PDA", async () => {
+    it("creates the chain registry PDA and stores the CAIP-2 id", async () => {
       await program.methods
         .registerChain(chainConfig)
         .accountsPartial({
-          registryAccount: pda("chain", chainConfig.chainId, 4),
+          registryAccount: chainPda(chainConfig.caip2),
           authority,
           systemProgram: SystemProgram.programId,
         })
         .rpc({ commitment: "confirmed" });
 
-      const registry = await program.account.chainRegistry.fetch(pda("chain", chainConfig.chainId, 4));
-      expect(registry.chainId).to.equal(chainConfig.chainId);
+      const registry = await program.account.chainRegistry.fetch(chainPda(chainConfig.caip2));
+      expect(registry.caip2).to.equal("eip155:42161");
+      expect(registry.chainKey).to.deep.equal(Array.from(chainKey("eip155:42161")));
       expect(registry.chainName).to.equal("arbitrum-one");
       expect(registry.chainType).to.deep.equal({ arbitrum: {} });
       expect(registry.isActive).to.equal(true);
+    });
+
+    it("accepts an EVM chain id above 32 bits and the longest CAIP-2 id", async () => {
+      for (const caip2 of ["eip155:11297108109", `abcdefgh:${"x".repeat(32)}`]) {
+        await program.methods
+          .registerChain({ ...chainConfig, caip2 })
+          .accountsPartial({
+            registryAccount: chainPda(caip2),
+            authority,
+            systemProgram: SystemProgram.programId,
+          })
+          .rpc({ commitment: "confirmed" });
+        expect((await program.account.chainRegistry.fetch(chainPda(caip2))).caip2).to.equal(caip2);
+      }
+    });
+
+    it("rejects an account derived from another chain's id", async () => {
+      await expectError(
+        program.methods
+          .registerChain({ ...chainConfig, caip2: "eip155:10" })
+          .accountsPartial({
+            registryAccount: chainPda("eip155:8453"),
+            authority,
+            systemProgram: SystemProgram.programId,
+          })
+          .rpc(),
+        "ConstraintSeeds"
+      );
+    });
+
+    it("rejects ids that are not CAIP-2", async () => {
+      for (const caip2 of invalidIds) {
+        await expectError(
+          program.methods
+            .registerChain({ ...chainConfig, caip2 })
+            .accountsPartial({
+              registryAccount: chainPda(caip2),
+              authority,
+              systemProgram: SystemProgram.programId,
+            })
+            .rpc(),
+          "InvalidChainId"
+        );
+      }
     });
 
     it("rejects registering the same chain twice", async () => {
@@ -174,7 +259,7 @@ describe("coordinator", () => {
         program.methods
           .registerChain(chainConfig)
           .accountsPartial({
-            registryAccount: pda("chain", chainConfig.chainId, 4),
+            registryAccount: chainPda(chainConfig.caip2),
             authority,
             systemProgram: SystemProgram.programId,
           })

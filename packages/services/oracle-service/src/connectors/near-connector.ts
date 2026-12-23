@@ -461,6 +461,7 @@ export class NEARConnector extends BaseConnector {
   private toChainState(decoded: DecodedBlock, syncing: boolean, maxTransactions?: number): ChainStateData {
     return {
       chainId: this.config.chainId,
+      caip2: this.config.caip2,
       chainName: this.config.chainName,
       blockData: decoded.block,
       transactions: maxTransactions === undefined ? decoded.transactions : decoded.transactions.slice(0, maxTransactions),

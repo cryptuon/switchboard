@@ -1,5 +1,6 @@
 use anchor_lang::prelude::*;
 use solana_sha256_hasher::hash;
+use state_oracle::chain_key::{chain_key, is_caip2, MAX_CAIP2_LEN};
 use std::collections::HashMap;
 
 declare_id!("CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP");
@@ -39,30 +40,29 @@ pub mod coordinator {
 
         // Calculate batch hash for integrity
         let batch_data = sync_data.chain_states.iter()
-            .map(|cs| [&cs.chain_id.to_le_bytes()[..], &cs.block_number.to_le_bytes()[..]].concat())
+            .map(|cs| [&chain_key(&cs.caip2)[..], &cs.block_number.to_le_bytes()[..]].concat())
             .collect::<Vec<_>>()
             .concat();
         sync_account.batch_hash = hash(&batch_data).to_bytes();
 
         // Process chains in optimized batches
         let mut successfully_synced = 0u32;
-        for (i, chain_state) in sync_data.chain_states.iter().enumerate() {
+        sync_account.recent_chains.clear();
+        for chain_state in sync_data.chain_states.iter() {
             // Fast validation
-            require!(chain_state.chain_id > 0, CoordinatorError::InvalidChainId);
+            require!(is_caip2(&chain_state.caip2), CoordinatorError::InvalidChainId);
             require!(chain_state.block_number > 0, CoordinatorError::InvalidBlockNumber);
 
             // Store in dynamic registry (unlimited chains)
-            if i < MAX_CHAINS_PER_BATCH {
-                *sync_account.recent_chains[i] = ChainSyncEntry {
-                    chain_id: chain_state.chain_id,
-                    block_number: chain_state.block_number,
-                    state_hash: chain_state.state_hash,
-                    sync_timestamp: clock.unix_timestamp,
-                };
-            }
+            sync_account.recent_chains.push(ChainSyncEntry {
+                chain_key: chain_key(&chain_state.caip2),
+                block_number: chain_state.block_number,
+                state_hash: chain_state.state_hash,
+                sync_timestamp: clock.unix_timestamp,
+            });
 
             successfully_synced += 1;
-            msg!("Synchronized chain {} at block {}", chain_state.chain_id, chain_state.block_number);
+            msg!("Synchronized chain {} at block {}", chain_state.caip2, chain_state.block_number);
         }
 
         sync_account.slot = clock.slot;
@@ -101,10 +101,12 @@ pub mod coordinator {
         for chunk in chains.chunks(MAX_CHAINS_PER_BATCH) {
             // Process each batch
             for chain in chunk {
+                require!(is_caip2(&chain.caip2), CoordinatorError::InvalidChainId);
+
                 // Emit real-time coordination event per chain
                 emit!(ChainCoordinated {
                     coordination_id: coordination_account.coordination_id,
-                    chain_id: chain.chain_id,
+                    chain_key: chain_key(&chain.caip2),
                     block_number: chain.block_number,
                     state_hash: chain.state_hash,
                     batch_number: processed_batches,
@@ -129,12 +131,15 @@ pub mod coordinator {
         Ok(())
     }
 
-    /// Register a new chain for coordination
+    /// Register a new chain for coordination. The registry account is the only place
+    /// that stores the CAIP-2 string; everything else refers to the chain by its key.
     pub fn register_chain(ctx: Context<RegisterChain>, chain_config: ChainConfig) -> Result<()> {
-        msg!("Registering new chain: {} (ID: {})", chain_config.name, chain_config.chain_id);
+        require!(is_caip2(&chain_config.caip2), CoordinatorError::InvalidChainId);
+        msg!("Registering new chain: {} (ID: {})", chain_config.name, chain_config.caip2);
 
         let registry_account = &mut ctx.accounts.registry_account;
-        registry_account.chain_id = chain_config.chain_id;
+        registry_account.caip2 = chain_config.caip2.clone();
+        registry_account.chain_key = chain_key(&chain_config.caip2);
         registry_account.chain_name = chain_config.name.clone();
         registry_account.chain_type = chain_config.chain_type.clone();
         registry_account.is_active = true;
@@ -142,7 +147,8 @@ pub mod coordinator {
         registry_account.last_coordination = 0;
 
         emit!(ChainRegistered {
-            chain_id: chain_config.chain_id,
+            chain_key: registry_account.chain_key,
+            caip2: chain_config.caip2,
             chain_name: chain_config.name,
             chain_type: chain_config.chain_type,
             registration_timestamp: registry_account.registration_timestamp,
@@ -213,7 +219,7 @@ pub struct RegisterChain<'info> {
         init,
         payer = authority,
         space = 8 + ChainRegistry::INIT_SPACE,
-        seeds = [b"chain".as_ref(), &chain_config.chain_id.to_le_bytes()],
+        seeds = [b"chain".as_ref(), &chain_key(&chain_config.caip2)],
         bump
     )]
     pub registry_account: Account<'info, ChainRegistry>,
@@ -246,14 +252,16 @@ pub struct StateSyncData {
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct ChainSyncInfo {
-    pub chain_id: u32,
+    /// CAIP-2 chain id, e.g. `eip155:1`.
+    pub caip2: String,
     pub block_number: u64,
     pub state_hash: [u8; 32],
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct ChainConfig {
-    pub chain_id: u32,
+    /// CAIP-2 chain id, e.g. `eip155:1`.
+    pub caip2: String,
     pub name: String,
     pub chain_type: ChainType,
     pub coordination_priority: u8,
@@ -275,7 +283,7 @@ pub enum ChainType {
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct ChainSyncEntry {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub state_hash: [u8; 32],
     pub sync_timestamp: i64,
@@ -291,12 +299,13 @@ pub struct SyncStatus {
     pub slot: u64,
     pub successfully_synced: u32,
     pub is_streaming: bool,
-    // Box the entries to fit the SBF stack while preserving the fixed Borsh layout.
-    pub recent_chains: [Box<ChainSyncEntry>; MAX_CHAINS_PER_BATCH],
+    // The last batch, at most MAX_CHAINS_PER_BATCH entries. A vector, not an array:
+    // 50 entries do not fit in a 4 KB stack frame.
+    pub recent_chains: Vec<ChainSyncEntry>,
 }
 
 impl SyncStatus {
-    pub const INIT_SPACE: usize = 8 + 8 + 4 + 32 + 8 + 4 + 1 + (MAX_CHAINS_PER_BATCH * (4 + 8 + 32 + 8)); // ~2.5KB
+    pub const INIT_SPACE: usize = 8 + 8 + 4 + 32 + 8 + 4 + 1 + (4 + MAX_CHAINS_PER_BATCH * (32 + 8 + 32 + 8)); // ~4KB
 }
 
 // Account for unlimited chain coordination
@@ -316,7 +325,8 @@ impl UnlimitedCoordinationState {
 // Chain registry for dynamic chain management
 #[account]
 pub struct ChainRegistry {
-    pub chain_id: u32,
+    pub caip2: String,
+    pub chain_key: [u8; 32],
     pub chain_name: String,
     pub chain_type: ChainType,
     pub is_active: bool,
@@ -326,7 +336,7 @@ pub struct ChainRegistry {
 }
 
 impl ChainRegistry {
-    pub const INIT_SPACE: usize = 4 + (4 + 32) + 32 + 1 + 8 + 8 + 8; // ~100 bytes
+    pub const INIT_SPACE: usize = (4 + MAX_CAIP2_LEN) + 32 + (4 + 32) + 32 + 1 + 8 + 8 + 8; // 170 bytes
 }
 
 // Enhanced events for unlimited chain coordination
@@ -342,7 +352,7 @@ pub struct StateSynchronized {
 #[event]
 pub struct ChainCoordinated {
     pub coordination_id: u64,
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub state_hash: [u8; 32],
     pub batch_number: u32,
@@ -358,7 +368,8 @@ pub struct UnlimitedCoordination {
 
 #[event]
 pub struct ChainRegistered {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
+    pub caip2: String,
     pub chain_name: String,
     pub chain_type: ChainType,
     pub registration_timestamp: i64,

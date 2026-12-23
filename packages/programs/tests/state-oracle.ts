@@ -16,20 +16,18 @@ describe("state-oracle", () => {
   const program = anchor.workspace.StateOracle as Program<StateOracle>;
   const authority = provider.wallet.publicKey;
 
-  const u32le = (value: number): Uint8Array => {
-    const bytes = new Uint8Array(4);
-    new DataView(bytes.buffer).setUint32(0, value, true);
-    return bytes;
-  };
+  // The program computes this key itself; the test derives it independently.
+  const chainKey = (caip2: string): Uint8Array =>
+    Uint8Array.from(createHash("sha256").update(caip2, "utf8").digest());
 
-  const statePda = (chainId: number): PublicKey =>
+  const statePda = (caip2: string): PublicKey =>
     PublicKey.findProgramAddressSync(
-      [anchor.utils.bytes.utf8.encode("state"), u32le(chainId)],
+      [anchor.utils.bytes.utf8.encode("state"), chainKey(caip2)],
       program.programId
     )[0];
 
-  const chainData = (chainId: number, blockNumber: number) => ({
-    chainId,
+  const chainData = (caip2: string, blockNumber: number) => ({
+    caip2,
     blockNumber: new BN(blockNumber),
     blockHash: Buffer.from(Array.from({ length: 32 }, (_, i) => (i + blockNumber) % 256)),
     timestamp: new BN(1_700_000_000 + blockNumber),
@@ -89,22 +87,22 @@ describe("state-oracle", () => {
   });
 
   describe("verify_state", () => {
-    const chainId = 1;
+    const caip2 = "eip155:1";
 
     it("stores the chain state in the state PDA", async () => {
-      const data = chainData(chainId, 100);
+      const data = chainData(caip2, 100);
       const signature = await program.methods
-        .verifyState(data, chainId)
-        .accountsPartial({ stateAccount: statePda(chainId), authority, systemProgram: SystemProgram.programId })
+        .verifyState(data)
+        .accountsPartial({ stateAccount: statePda(caip2), authority, systemProgram: SystemProgram.programId })
         .rpc({ commitment: "confirmed" });
 
-      const state = await program.account.chainState.fetch(statePda(chainId));
-      expect(state.chainId).to.equal(chainId);
+      const state = await program.account.chainState.fetch(statePda(caip2));
+      expect(state.chainKey).to.deep.equal(Array.from(chainKey(caip2)));
       expect(state.blockNumber.toNumber()).to.equal(100);
       expect(Buffer.from(state.blockHash).equals(data.blockHash)).to.equal(true);
       expect(state.timestamp.toNumber()).to.equal(data.timestamp.toNumber());
       const digest = createHash("sha256")
-        .update(u32le(chainId))
+        .update(chainKey(caip2))
         .update(data.blockNumber.toBuffer("le", 8))
         .update(data.timestamp.toBuffer("le", 8))
         .update(data.blockHash)
@@ -113,7 +111,10 @@ describe("state-oracle", () => {
       expect(state.transactionCount).to.equal(1);
       expect(state.isStreaming).to.equal(true);
 
-      const names = (await eventsOf(signature)).map((e) => e.name);
+      const events = await eventsOf(signature);
+      const verified = events.find((e) => e.name === "stateVerified");
+      expect(verified?.data.chainKey).to.deep.equal(Array.from(chainKey(caip2)));
+      const names = events.map((e) => e.name);
       expect(names).to.include("stateVerified");
       expect(names).to.include("transactionProcessed");
 
@@ -124,35 +125,55 @@ describe("state-oracle", () => {
     it("rejects block number 0", async () => {
       await expectError(
         program.methods
-          .verifyState(chainData(2, 0), 2)
-          .accountsPartial({ stateAccount: statePda(2), authority, systemProgram: SystemProgram.programId })
+          .verifyState(chainData("eip155:10", 0))
+          .accountsPartial({ stateAccount: statePda("eip155:10"), authority, systemProgram: SystemProgram.programId })
           .rpc(),
         "InvalidBlockNumber"
       );
     });
 
     it("rejects an empty block hash", async () => {
-      const data = { ...chainData(3, 5), blockHash: Buffer.alloc(0) };
+      const data = { ...chainData("eip155:137", 5), blockHash: Buffer.alloc(0) };
       await expectError(
         program.methods
-          .verifyState(data, 3)
-          .accountsPartial({ stateAccount: statePda(3), authority, systemProgram: SystemProgram.programId })
+          .verifyState(data)
+          .accountsPartial({ stateAccount: statePda("eip155:137"), authority, systemProgram: SystemProgram.programId })
           .rpc(),
         "InvalidBlockHash"
       );
     });
   });
 
+  it("verify_state rejects a chain id that is not CAIP-2", async () => {
+    await expectError(
+      program.methods
+        .verifyState(chainData("99990004", 5))
+        .accountsPartial({ stateAccount: statePda("99990004"), authority, systemProgram: SystemProgram.programId })
+        .rpc(),
+      "InvalidChainId"
+    );
+  });
+
+  it("verify_state rejects the state account of another chain", async () => {
+    await expectError(
+      program.methods
+        .verifyState(chainData("sui:mainnet", 5))
+        .accountsPartial({ stateAccount: statePda("sui:testnet"), authority, systemProgram: SystemProgram.programId })
+        .rpc(),
+      "ConstraintSeeds"
+    );
+  });
+
   describe("coordinate_immediate_state", () => {
-    const chainId = 1;
+    const caip2 = "eip155:1";
 
     it("advances the block number of an existing chain state", async () => {
       const signature = await program.methods
-        .coordinateImmediateState(chainData(chainId, 101))
-        .accountsPartial({ stateAccount: statePda(chainId), authority })
+        .coordinateImmediateState(chainData(caip2, 101))
+        .accountsPartial({ stateAccount: statePda(caip2), authority })
         .rpc({ commitment: "confirmed" });
 
-      const state = await program.account.chainState.fetch(statePda(chainId));
+      const state = await program.account.chainState.fetch(statePda(caip2));
       expect(state.blockNumber.toNumber()).to.equal(101);
 
       const slot = await expectSlotOnly(signature, "immediateCoordination");
@@ -162,8 +183,8 @@ describe("state-oracle", () => {
     it("rejects a block number that does not increase", async () => {
       await expectError(
         program.methods
-          .coordinateImmediateState(chainData(chainId, 101))
-          .accountsPartial({ stateAccount: statePda(chainId), authority })
+          .coordinateImmediateState(chainData(caip2, 101))
+          .accountsPartial({ stateAccount: statePda(caip2), authority })
           .rpc(),
         "StaleBlockNumber"
       );
@@ -172,7 +193,8 @@ describe("state-oracle", () => {
 
   it("coordinate_batch_states", async () => {
     const batch = Keypair.generate();
-    const data = [chainData(10, 1), chainData(11, 2), chainData(12, 3)].map((d) => ({
+    const ids = ["eip155:56", "aptos:1", "x-local:near-mainnet"];
+    const data = ids.map((caip2, i) => chainData(caip2, i + 1)).map((d) => ({
       ...d,
       transactions: [],
     }));
@@ -185,8 +207,8 @@ describe("state-oracle", () => {
     const state = await program.account.batchCoordinationState.fetch(batch.publicKey);
     expect(state.chainCount).to.equal(3);
     expect(state.slot.toNumber()).to.equal(await expectSlotOnly(signature, "batchCoordination"));
-    expect(state.chainIds.slice(0, 3)).to.deep.equal([10, 11, 12]);
-    expect(state.blockNumbers.slice(0, 3).map((n) => n.toNumber())).to.deep.equal([1, 2, 3]);
+    expect(state.chainKeys).to.deep.equal(ids.map((id) => Array.from(chainKey(id))));
+    expect(state.blockNumbers.map((n) => n.toNumber())).to.deep.equal([1, 2, 3]);
   });
 
   describe("treasury", () => {

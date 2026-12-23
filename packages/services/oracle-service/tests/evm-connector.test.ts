@@ -25,6 +25,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const config = {
   rpcUrl: 'https://eth-mainnet.g.alchemy.com/v2/test-key',
   chainId: 1,
+  caip2: 'eip155:1',
   networkType: 'evm' as const,
   chainName: 'ethereum'
 };

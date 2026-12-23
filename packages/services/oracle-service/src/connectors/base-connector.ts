@@ -7,6 +7,8 @@
 export interface ChainConnectorConfig {
   rpcUrl: string;
   chainId: number;
+  /** CAIP-2 chain id, e.g. `eip155:1`; identifies the chain in the Solana programs. */
+  caip2: string;
   networkType: 'evm' | 'near' | 'cosmos' | 'move' | 'wasm' | 'custom';
   chainName: string;
 }
@@ -47,6 +49,7 @@ export interface EventData {
 
 export interface ChainStateData {
   chainId: number;
+  caip2: string;
   chainName: string;
   blockData: BlockData;
   transactions: TransactionData[];
@@ -138,6 +141,10 @@ export abstract class BaseConnector {
   // Common utility methods
   getChainId(): number {
     return this.config.chainId;
+  }
+
+  getCaip2(): string {
+    return this.config.caip2;
   }
 
   getChainName(): string {

@@ -82,7 +82,8 @@ export type Coordinator = {
     {
       "name": "registerChain",
       "docs": [
-        "Register a new chain for coordination"
+        "Register a new chain for coordination. The registry account is the only place",
+        "that stores the CAIP-2 string; everything else refers to the chain by its key."
       ],
       "discriminator": [
         230,
@@ -97,25 +98,7 @@ export type Coordinator = {
       "accounts": [
         {
           "name": "registryAccount",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  104,
-                  97,
-                  105,
-                  110
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chain_config.chain_id"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -386,8 +369,11 @@ export type Coordinator = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "name",
@@ -418,8 +404,13 @@ export type Coordinator = {
             "type": "u64"
           },
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",
@@ -447,8 +438,17 @@ export type Coordinator = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "caip2",
+            "type": "string"
           },
           {
             "name": "chainName",
@@ -475,8 +475,17 @@ export type Coordinator = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "caip2",
+            "type": "string"
+          },
+          {
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "chainName",
@@ -515,8 +524,13 @@ export type Coordinator = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",
@@ -544,8 +558,11 @@ export type Coordinator = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "blockNumber",
@@ -700,14 +717,11 @@ export type Coordinator = {
           {
             "name": "recentChains",
             "type": {
-              "array": [
-                {
-                  "defined": {
-                    "name": "chainSyncEntry"
-                  }
-                },
-                50
-              ]
+              "vec": {
+                "defined": {
+                  "name": "chainSyncEntry"
+                }
+              }
             }
           }
         ]

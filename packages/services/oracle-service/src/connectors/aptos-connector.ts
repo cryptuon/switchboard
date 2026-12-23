@@ -500,6 +500,7 @@ export class AptosConnector extends BaseConnector {
 
     return {
       chainId: this.config.chainId,
+      caip2: this.config.caip2,
       chainName: this.config.chainName,
       blockData: decoded.block,
       transactions,

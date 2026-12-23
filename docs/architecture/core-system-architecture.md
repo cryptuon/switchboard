@@ -229,7 +229,7 @@ External Chain → Oracle Service → Connector → State Verification → Solan
 #### **ChainStateData** (Cross-chain state representation)
 ```rust
 struct ChainStateData {
-    chain_id: u32,
+    caip2: String, // e.g. "eip155:1"
     block_number: u64,
     block_hash: Vec<u8>,
     timestamp: i64,
