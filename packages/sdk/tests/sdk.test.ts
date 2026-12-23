@@ -355,6 +355,7 @@ describe('Switchboard SDK', () => {
             {
               name: 'ethereum',
               chainId: 1,
+              caip2: 'eip155:1',
               status: 'healthy',
               isStreaming: true,
               bufferSize: 5,
@@ -381,6 +382,7 @@ describe('Switchboard SDK', () => {
       expect(chains).toHaveLength(2);
       expect(chains[0].name).toBe('ethereum');
       expect(chains[0].chainId).toBe(1);
+      expect(chains[0].caip2).toBe('eip155:1');
       expect(chains[1].name).toBe('polygon');
     });
   });

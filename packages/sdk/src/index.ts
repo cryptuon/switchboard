@@ -629,6 +629,8 @@ export interface ChainInfo {
   name: string;
   rpcUrl: string;
   chainId: number;
+  /** CAIP-2 chain id, e.g. `eip155:1`; null for a chain the service has no id for. */
+  caip2?: string | null;
   status: 'healthy' | 'unhealthy';
   isStreaming: boolean;
   bufferSize: number;

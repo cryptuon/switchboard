@@ -1,3 +1,4 @@
+import { isCaip2, isLocalCaip2 } from '../src/caip2';
 import { ConnectorFactory } from '../src/connector-factory';
 import { NEARConnector } from '../src/connectors/near-connector';
 
@@ -66,4 +67,76 @@ describe('ConnectorFactory registry', () => {
       'Unsupported chain: solana-devnet'
     );
   });
+
+  it('gives every registered chain its own well-formed CAIP-2 id', () => {
+    const byCaip2 = new Map<string, string[]>();
+    for (const chain of chains) {
+      const caip2 = ConnectorFactory.getCaip2(chain)!;
+      expect([chain, caip2, isCaip2(caip2)]).toEqual([chain, caip2, true]);
+      byCaip2.set(caip2, [...(byCaip2.get(caip2) ?? []), chain]);
+    }
+    const duplicates = [...byCaip2.entries()].filter(([, names]) => names.length > 1);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('uses eip155 with the numeric chain id for exactly the EVM chains', () => {
+    for (const chain of chains) {
+      const caip2 = ConnectorFactory.getCaip2(chain)!;
+      if (ConnectorFactory.getNetworkType(chain) === 'evm') {
+        expect(caip2).toBe(`eip155:${ConnectorFactory.getChainConfig(chain)!.chainId}`);
+      } else {
+        expect(caip2).not.toMatch(/^eip155:/);
+      }
+    }
+  });
+
+  it('uses the ids of the CAIP-2 namespaces for the other chains', () => {
+    const expected: Record<string, string> = {
+      cosmos: 'cosmos:cosmoshub-4',
+      terra: 'cosmos:phoenix-1',
+      celestia: 'cosmos:celestia',
+      'cosmos-testnet': 'cosmos:provider',
+      sui: 'sui:mainnet',
+      'sui-testnet': 'sui:testnet',
+      aptos: 'aptos:1',
+      'aptos-testnet': 'aptos:2',
+      starknet: 'starknet:SN_MAIN',
+      flow: 'flow:mainnet'
+    };
+    for (const [chain, caip2] of Object.entries(expected)) {
+      expect([chain, ConnectorFactory.getCaip2(chain)]).toEqual([chain, caip2]);
+    }
+  });
+
+  it('marks only the NEAR ids as project-local', () => {
+    const local = chains.filter(chain => isLocalCaip2(ConnectorFactory.getCaip2(chain)!));
+    expect(local).toEqual(['near', 'near-testnet']);
+  });
+
+  it('resolves aliases and returns null for unknown chains in getCaip2', () => {
+    expect(ConnectorFactory.getCaip2('Avalanche-Fuji')).toBe('eip155:43113');
+    expect(ConnectorFactory.getCaip2('solana-devnet')).toBeNull();
+  });
+});
+
+describe('isCaip2', () => {
+  it.each(['eip155:1', 'eip155:11297108109', 'cosmos:cosmoshub-4', 'starknet:SN_MAIN', `abcdefgh:${'x'.repeat(32)}`])(
+    'accepts %s',
+    id => expect(isCaip2(id)).toBe(true)
+  );
+
+  it.each([
+    '',
+    'eip155',
+    'eip155:',
+    ':1',
+    'ab:1',
+    'abcdefghi:1',
+    'EIP155:1',
+    'eip155:1:2',
+    'eip155:1 ',
+    'eip155:1\n',
+    'near_x:1',
+    `abc:${'x'.repeat(33)}`
+  ])('rejects %j', id => expect(isCaip2(id)).toBe(false));
 });

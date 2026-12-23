@@ -13,6 +13,8 @@ import { CosmosConnector } from './connectors/cosmos-connector';
 
 interface ChainConfig {
   chainId?: number;
+  /** CAIP-2 chain id, e.g. `eip155:1`. */
+  caip2: string;
   networkType?: string;
   isTestnet?: boolean;
 }
@@ -23,79 +25,82 @@ export class ConnectorFactory {
    * synthetic ids: 9999xxxx for mainnets, and the mainnet id plus 1000 for
    * their testnets. The id keys on-chain state (the state-oracle PDA seeds),
    * so every entry must have its own id; see tests/connector-factory.test.ts.
+   *
+   * `caip2` is the chain's CAIP-2 id. NEAR has no registered namespace, so its
+   * entries use the project-local `x-local` one. See docs/CHAIN_IDS.md.
    */
   private static chainConfigurations: { [chainName: string]: ChainConfig } = {
     // EVM Chains
-    'ethereum': { chainId: 1, networkType: 'evm' },
-    'polygon': { chainId: 137, networkType: 'evm' },
-    'arbitrum': { chainId: 42161, networkType: 'evm' },
-    'optimism': { chainId: 10, networkType: 'evm' },
-    'bsc': { chainId: 56, networkType: 'evm' },
-    'avalanche': { chainId: 43114, networkType: 'evm' },
-    'fantom': { chainId: 250, networkType: 'evm' },
+    'ethereum': { chainId: 1, caip2: 'eip155:1', networkType: 'evm' },
+    'polygon': { chainId: 137, caip2: 'eip155:137', networkType: 'evm' },
+    'arbitrum': { chainId: 42161, caip2: 'eip155:42161', networkType: 'evm' },
+    'optimism': { chainId: 10, caip2: 'eip155:10', networkType: 'evm' },
+    'bsc': { chainId: 56, caip2: 'eip155:56', networkType: 'evm' },
+    'avalanche': { chainId: 43114, caip2: 'eip155:43114', networkType: 'evm' },
+    'fantom': { chainId: 250, caip2: 'eip155:250', networkType: 'evm' },
 
     // Layer 2 Solutions (EVM-compatible)
-    'base': { chainId: 8453, networkType: 'evm' },
-    'zksync': { chainId: 324, networkType: 'evm' },
-    'polygonzkevm': { chainId: 1101, networkType: 'evm' },
-    'linea': { chainId: 59144, networkType: 'evm' },
-    'mantle': { chainId: 5000, networkType: 'evm' },
-    'scroll': { chainId: 534352, networkType: 'evm' },
+    'base': { chainId: 8453, caip2: 'eip155:8453', networkType: 'evm' },
+    'zksync': { chainId: 324, caip2: 'eip155:324', networkType: 'evm' },
+    'polygonzkevm': { chainId: 1101, caip2: 'eip155:1101', networkType: 'evm' },
+    'linea': { chainId: 59144, caip2: 'eip155:59144', networkType: 'evm' },
+    'mantle': { chainId: 5000, caip2: 'eip155:5000', networkType: 'evm' },
+    'scroll': { chainId: 534352, caip2: 'eip155:534352', networkType: 'evm' },
 
     // Alternative Layer 1s
-    'near': { chainId: 99990001, networkType: 'near' },
-    'cosmos': { chainId: 99990002, networkType: 'cosmos' },
-    'terra': { chainId: 99990003, networkType: 'cosmos' },
-    'sui': { chainId: 99990004, networkType: 'move' },
-    'aptos': { chainId: 99990005, networkType: 'move' },
+    'near': { chainId: 99990001, caip2: 'x-local:near-mainnet', networkType: 'near' },
+    'cosmos': { chainId: 99990002, caip2: 'cosmos:cosmoshub-4', networkType: 'cosmos' },
+    'terra': { chainId: 99990003, caip2: 'cosmos:phoenix-1', networkType: 'cosmos' },
+    'sui': { chainId: 99990004, caip2: 'sui:mainnet', networkType: 'move' },
+    'aptos': { chainId: 99990005, caip2: 'aptos:1', networkType: 'move' },
 
     // Emerging Networks
-    'celestia': { chainId: 99990006, networkType: 'cosmos' },
-    'starknet': { chainId: 99990007, networkType: 'custom' },
-    'flow': { chainId: 99990008, networkType: 'custom' },
-    'heco': { chainId: 128, networkType: 'evm' },
-    'kroma': { chainId: 255, networkType: 'evm' },
-    'celo': { chainId: 42220, networkType: 'evm' },
-    'gnosis': { chainId: 100, networkType: 'evm' },
-    'moonbeam': { chainId: 1284, networkType: 'evm' },
-    'harmony': { chainId: 1666600000, networkType: 'evm' },
+    'celestia': { chainId: 99990006, caip2: 'cosmos:celestia', networkType: 'cosmos' },
+    'starknet': { chainId: 99990007, caip2: 'starknet:SN_MAIN', networkType: 'custom' },
+    'flow': { chainId: 99990008, caip2: 'flow:mainnet', networkType: 'custom' },
+    'heco': { chainId: 128, caip2: 'eip155:128', networkType: 'evm' },
+    'kroma': { chainId: 255, caip2: 'eip155:255', networkType: 'evm' },
+    'celo': { chainId: 42220, caip2: 'eip155:42220', networkType: 'evm' },
+    'gnosis': { chainId: 100, caip2: 'eip155:100', networkType: 'evm' },
+    'moonbeam': { chainId: 1284, caip2: 'eip155:1284', networkType: 'evm' },
+    'harmony': { chainId: 1666600000, caip2: 'eip155:1666600000', networkType: 'evm' },
 
     // Additional Networks
-    'cronos': { chainId: 25, networkType: 'evm' },
-    'aurora': { chainId: 1313161554, networkType: 'evm' },
-    'evmos': { chainId: 9001, networkType: 'evm' },
-    'kava': { chainId: 2222, networkType: 'evm' },
-    'klaytn': { chainId: 8217, networkType: 'evm' },
-    'oasis': { chainId: 42262, networkType: 'evm' },
-    'telos': { chainId: 40, networkType: 'evm' },
-    'fuse': { chainId: 122, networkType: 'evm' },
-    'moonriver': { chainId: 1285, networkType: 'evm' },
-    'milkomeda': { chainId: 2001, networkType: 'evm' },
-    'metis': { chainId: 1088, networkType: 'evm' },
-    'boba': { chainId: 288, networkType: 'evm' },
-    'syscoin': { chainId: 57, networkType: 'evm' },
-    'velas': { chainId: 106, networkType: 'evm' },
-    'elastos': { chainId: 20, networkType: 'evm' },
-    'iotex': { chainId: 4689, networkType: 'evm' },
+    'cronos': { chainId: 25, caip2: 'eip155:25', networkType: 'evm' },
+    'aurora': { chainId: 1313161554, caip2: 'eip155:1313161554', networkType: 'evm' },
+    'evmos': { chainId: 9001, caip2: 'eip155:9001', networkType: 'evm' },
+    'kava': { chainId: 2222, caip2: 'eip155:2222', networkType: 'evm' },
+    'klaytn': { chainId: 8217, caip2: 'eip155:8217', networkType: 'evm' },
+    'oasis': { chainId: 42262, caip2: 'eip155:42262', networkType: 'evm' },
+    'telos': { chainId: 40, caip2: 'eip155:40', networkType: 'evm' },
+    'fuse': { chainId: 122, caip2: 'eip155:122', networkType: 'evm' },
+    'moonriver': { chainId: 1285, caip2: 'eip155:1285', networkType: 'evm' },
+    'milkomeda': { chainId: 2001, caip2: 'eip155:2001', networkType: 'evm' },
+    'metis': { chainId: 1088, caip2: 'eip155:1088', networkType: 'evm' },
+    'boba': { chainId: 288, caip2: 'eip155:288', networkType: 'evm' },
+    'syscoin': { chainId: 57, caip2: 'eip155:57', networkType: 'evm' },
+    'velas': { chainId: 106, caip2: 'eip155:106', networkType: 'evm' },
+    'elastos': { chainId: 20, caip2: 'eip155:20', networkType: 'evm' },
+    'iotex': { chainId: 4689, caip2: 'eip155:4689', networkType: 'evm' },
 
     // Testnets - Development Mode Networks
-    'goerli': { chainId: 5, networkType: 'evm', isTestnet: true },
-    'sepolia': { chainId: 11155111, networkType: 'evm', isTestnet: true },
-    'mumbai': { chainId: 80001, networkType: 'evm', isTestnet: true },
-    'fuji': { chainId: 43113, networkType: 'evm', isTestnet: true },
-    'arbitrum-goerli': { chainId: 421613, networkType: 'evm', isTestnet: true },
-    'optimism-goerli': { chainId: 420, networkType: 'evm', isTestnet: true },
-    'base-goerli': { chainId: 84531, networkType: 'evm', isTestnet: true },
-    'bsc-testnet': { chainId: 97, networkType: 'evm', isTestnet: true },
-    'fantom-testnet': { chainId: 4002, networkType: 'evm', isTestnet: true },
-    'celo-alfajores': { chainId: 44787, networkType: 'evm', isTestnet: true },
+    'goerli': { chainId: 5, caip2: 'eip155:5', networkType: 'evm', isTestnet: true },
+    'sepolia': { chainId: 11155111, caip2: 'eip155:11155111', networkType: 'evm', isTestnet: true },
+    'mumbai': { chainId: 80001, caip2: 'eip155:80001', networkType: 'evm', isTestnet: true },
+    'fuji': { chainId: 43113, caip2: 'eip155:43113', networkType: 'evm', isTestnet: true },
+    'arbitrum-goerli': { chainId: 421613, caip2: 'eip155:421613', networkType: 'evm', isTestnet: true },
+    'optimism-goerli': { chainId: 420, caip2: 'eip155:420', networkType: 'evm', isTestnet: true },
+    'base-goerli': { chainId: 84531, caip2: 'eip155:84531', networkType: 'evm', isTestnet: true },
+    'bsc-testnet': { chainId: 97, caip2: 'eip155:97', networkType: 'evm', isTestnet: true },
+    'fantom-testnet': { chainId: 4002, caip2: 'eip155:4002', networkType: 'evm', isTestnet: true },
+    'celo-alfajores': { chainId: 44787, caip2: 'eip155:44787', networkType: 'evm', isTestnet: true },
 
     // Non-EVM Testnets (mainnet id + 1000). Solana is the coordination layer
     // (solana-integration.ts), not a source chain, so it has no entry here.
-    'near-testnet': { chainId: 99991001, networkType: 'near', isTestnet: true },
-    'cosmos-testnet': { chainId: 99991002, networkType: 'cosmos', isTestnet: true },
-    'sui-testnet': { chainId: 99991004, networkType: 'move', isTestnet: true },
-    'aptos-testnet': { chainId: 99991005, networkType: 'move', isTestnet: true }
+    'near-testnet': { chainId: 99991001, caip2: 'x-local:near-testnet', networkType: 'near', isTestnet: true },
+    'cosmos-testnet': { chainId: 99991002, caip2: 'cosmos:provider', networkType: 'cosmos', isTestnet: true },
+    'sui-testnet': { chainId: 99991004, caip2: 'sui:testnet', networkType: 'move', isTestnet: true },
+    'aptos-testnet': { chainId: 99991005, caip2: 'aptos:2', networkType: 'move', isTestnet: true }
   };
 
   /** Other names accepted for a registered chain (alias -> registry name). */
@@ -230,6 +235,13 @@ export class ConnectorFactory {
       };
     }
     return null;
+  }
+
+  /**
+   * Get the CAIP-2 chain id for a chain, e.g. `eip155:1`
+   */
+  static getCaip2(chainName: string): string | null {
+    return this.chainConfigurations[this.resolveChainName(chainName)]?.caip2 ?? null;
   }
 
   /**

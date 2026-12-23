@@ -25,7 +25,7 @@ import {
   DatabaseConnectionManager
 } from '@switchboard/services-shared';
 
-import { StreamingStateOracle } from '@switchboard/oracle-service';
+import { ConnectorFactory, StreamingStateOracle } from '@switchboard/oracle-service';
 
 export interface CoreEngineConfig extends ServiceConfig {
   database?: {
@@ -722,6 +722,7 @@ export class CoreEngineService extends BaseService {
           name: chainName,
           rpcUrl: rpcUrl.replace(/\/[a-zA-Z0-9]+$/, '/***'),
           chainId: this.getChainId(chainName),
+          caip2: ConnectorFactory.getCaip2(chainName),
           status: systemStatus.connectedChains.includes(chainName) ? 'healthy' : 'unhealthy',
           isStreaming: systemStatus.connectedChains.includes(chainName),
           bufferSize: metrics.bufferSizes[chainName] || 0,

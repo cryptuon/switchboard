@@ -22,6 +22,7 @@ Welcome to the Switchboard documentation! This directory contains comprehensive 
 
 ### 🔧 Configuration
 - [**Supported Chains**](supported-chains.md) - All supported blockchain networks
+- [**Chain identifiers**](CHAIN_IDS.md) - CAIP-2 ids off-chain, and the planned on-chain key
 - [**Testnet Configuration**](testnet-config.md) - Testnet setup guide
 - [**Getting Started**](getting-started.md) - Basic configuration
 
