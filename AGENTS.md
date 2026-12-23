@@ -17,8 +17,8 @@ npm test -w @switchboard/sdk
 npx tsc --noEmit -p packages/services/billing-service
 
 # Anchor programs (CI job "Anchor Programs"; toolchain below)
-cd packages/programs && npm ci --ignore-scripts && anchor build
-anchor test --provider.cluster localnet   # local test validator only; never plain `anchor test`, which targets devnet
+cd packages/programs && npm ci --ignore-scripts && anchor build --ignore-keys
+anchor test --validator legacy --provider.cluster localnet   # local test validator only; never plain `anchor test`, which targets devnet
 ```
 
 Cross-package imports resolve to each package's `dist/`, so build `oracle-service` and `services-shared` (`npm run build:core`) before type-checking or testing packages that import them.
@@ -42,7 +42,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 - Unit tests must not make network calls. Mock `fetch`, ethers providers and the Solana `Connection`.
 - Anchor programs: every instruction that writes shared state needs an explicit authority check. `Clock` values are constant within one transaction and have one-second resolution, so they cannot measure latency inside an instruction.
 - Keep GitHub Actions pinned by commit SHA, as in `ci.yml`.
-- Anchor toolchain: Anchor 0.31.1, Solana (Agave) CLI 2.1.0 (platform-tools v1.43, which builds with Cargo 1.79) and Rust 1.97.0 for the host. The versions are pinned in `[toolchain]` in `packages/programs/Anchor.toml` and in the `programs` job of `ci.yml`; change them together. `packages/programs/Cargo.lock` is committed and pinned to crates that Cargo 1.79 can build. After changing dependencies, run `anchor build`; if it fails with ``feature `edition2024` is required``, pin the crate it names to an older release with `cargo update -p <crate> --precise <version>`.
+- Anchor toolchain: Anchor 1.2.2, Solana (Agave) CLI 4.4.1 (platform-tools v1.57, which builds with Cargo 1.95) and Rust 1.97.0 for the host. The versions are pinned in `[toolchain]` in `packages/programs/Anchor.toml` and in the `programs` job of `ci.yml`; change them together. `packages/programs/Cargo.lock` is committed and pinned to crates that Cargo 1.95 can build. After changing dependencies, run `anchor build --ignore-keys`.
 
 ## Do not touch
 

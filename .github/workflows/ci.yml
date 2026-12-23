@@ -91,8 +91,8 @@ jobs:
     env:
       # Keep in sync with [toolchain] in packages/programs/Anchor.toml and AGENTS.md.
       RUST_VERSION: "1.97.0"
-      SOLANA_VERSION: "2.1.0"
-      ANCHOR_VERSION: "0.31.1"
+      SOLANA_VERSION: "4.4.1"
+      ANCHOR_VERSION: "1.2.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,9 +138,10 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Build programs
-        run: anchor build
+        # Fresh checkout keypairs differ from the IDs loaded by the local validator.
+        run: anchor build --ignore-keys
 
       # Starts a local test validator with both programs loaded at their
       # declared IDs ([programs.localnet]); nothing is deployed to a cluster.
       - name: Test programs
-        run: anchor test --skip-build --provider.cluster localnet
+        run: anchor test --skip-build --validator legacy --provider.cluster localnet

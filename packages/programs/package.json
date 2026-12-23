@@ -12,8 +12,8 @@
     "directory": "packages/programs"
   },
   "scripts": {
-    "build": "anchor build",
-    "test": "anchor test --provider.cluster localnet",
+    "build": "anchor build --ignore-keys",
+    "test": "anchor test --validator legacy --provider.cluster localnet",
     "deploy": "anchor deploy",
     "clean": "rm -rf target/"
   },

@@ -1,5 +1,6 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program, BN } from "@coral-xyz/anchor";
+import { createHash } from "crypto";
 import { expect } from "chai";
 import { Coordinator } from "../target/types/coordinator";
 
@@ -7,7 +8,7 @@ const { Keypair, PublicKey, SystemProgram } = anchor.web3;
 type PublicKey = anchor.web3.PublicKey;
 
 // One test (or more) per instruction of the coordinator program.
-// Run with `anchor test --provider.cluster localnet` (see README.md).
+// Run with `anchor test --validator legacy --provider.cluster localnet` (see README.md).
 describe("coordinator", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
@@ -88,6 +89,11 @@ describe("coordinator", () => {
 
       const status = await program.account.syncStatus.fetch(pda("sync", syncId, 8));
       expect(status.syncId.toNumber()).to.equal(syncId);
+      const batch = createHash("sha256");
+      for (const chain of chainStates) {
+        batch.update(leBytes(chain.chainId, 4)).update(chain.blockNumber.toBuffer("le", 8));
+      }
+      expect(status.batchHash).to.deep.equal(Array.from(batch.digest()));
       expect(status.chainCount).to.equal(2);
       expect(status.successfullySynced).to.equal(2);
       expect(status.isStreaming).to.equal(true);

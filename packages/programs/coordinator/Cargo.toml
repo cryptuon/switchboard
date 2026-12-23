@@ -22,6 +22,7 @@ idl-build = ["anchor-lang/idl-build"]
 [dependencies]
 anchor-lang = { version = "1.2.2", features = ["init-if-needed"] }
 anchor-spl = "1.2.2"
+solana-sha256-hasher = { version = "3.1.0", features = ["sha2"] }
 state-oracle = { path = "../state-oracle", features = ["cpi"] }
 
 [dev-dependencies]

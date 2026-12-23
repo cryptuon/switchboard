@@ -1,5 +1,6 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program, BN } from "@coral-xyz/anchor";
+import { createHash } from "crypto";
 import { expect } from "chai";
 import { StateOracle } from "../target/types/state_oracle";
 
@@ -7,7 +8,7 @@ const { Keypair, PublicKey, SystemProgram } = anchor.web3;
 type PublicKey = anchor.web3.PublicKey;
 
 // One test (or more) per instruction of the state_oracle program.
-// Run with `anchor test --provider.cluster localnet` (see README.md).
+// Run with `anchor test --validator legacy --provider.cluster localnet` (see README.md).
 describe("state-oracle", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
@@ -102,6 +103,13 @@ describe("state-oracle", () => {
       expect(state.blockNumber.toNumber()).to.equal(100);
       expect(Buffer.from(state.blockHash).equals(data.blockHash)).to.equal(true);
       expect(state.timestamp.toNumber()).to.equal(data.timestamp.toNumber());
+      const digest = createHash("sha256")
+        .update(u32le(chainId))
+        .update(data.blockNumber.toBuffer("le", 8))
+        .update(data.timestamp.toBuffer("le", 8))
+        .update(data.blockHash)
+        .digest();
+      expect(state.verificationHash).to.deep.equal(Array.from(digest));
       expect(state.transactionCount).to.equal(1);
       expect(state.isStreaming).to.equal(true);
 
