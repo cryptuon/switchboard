@@ -1,6 +1,6 @@
 # Supported Networks and Chains
 
-Switchboard supports a comprehensive list of blockchain networks for maximum reach and interoperability. This document provides a complete reference of all supported chains.
+The tables below list the source networks registered in the oracle service's [ConnectorFactory](../packages/services/oracle-service/src/connector-factory.ts). Use the registry keys shown in backticks. Solana is the coordination layer. Chains without a connector, including Starknet and Flow, are rejected.
 
 ## Network Categories
 
@@ -8,34 +8,31 @@ Switchboard supports a comprehensive list of blockchain networks for maximum rea
 
 | Chain | Chain ID | Network Type | Status |
 |-------|----------|--------------|--------|
-| **Ethereum** | 1 | Layer 1 | ✅ Fully Supported |
-| **Polygon** | 137 | Layer 2/Sidechain | ✅ Fully Supported |
-| **Arbitrum** | 42161 | Layer 2 Rollup | ✅ Fully Supported |
-| **Optimism** | 10 | Layer 2 Rollup | ✅ Fully Supported |
-| **BNB Smart Chain** | 56 | Layer 1 | ✅ Fully Supported |
-| **Avalanche C-Chain** | 43114 | Layer 1 | ✅ Fully Supported |
-| **Fantom** | 250 | Layer 1 | ✅ Fully Supported |
+| **Ethereum** (`ethereum`) | 1 | Layer 1 | ✅ Fully Supported |
+| **Polygon** (`polygon`) | 137 | Layer 2/Sidechain | ✅ Fully Supported |
+| **Arbitrum** (`arbitrum`) | 42161 | Layer 2 Rollup | ✅ Fully Supported |
+| **Optimism** (`optimism`) | 10 | Layer 2 Rollup | ✅ Fully Supported |
+| **BNB Smart Chain** (`bsc`) | 56 | Layer 1 | ✅ Fully Supported |
+| **Avalanche C-Chain** (`avalanche`) | 43114 | Layer 1 | ✅ Fully Supported |
 
 ### ⚡ Layer 2 Solutions
 
 | Chain | Chain ID | Base Layer | Status |
 |-------|----------|------------|--------|
-| **Base** | 8453 | Ethereum | ✅ Fully Supported |
-| **zkSync Era** | 324 | Ethereum | ✅ Fully Supported |
-| **Polygon zkEVM** | 1101 | Ethereum | ✅ Fully Supported |
-| **Linea** | 59144 | Ethereum | ✅ Fully Supported |
-| **Mantle** | 5000 | Ethereum | ✅ Fully Supported |
-| **Scroll** | 534352 | Ethereum | ✅ Fully Supported |
+| **Base** (`base`) | 8453 | Ethereum | ✅ Fully Supported |
+| **zkSync Era** (`zksync`) | 324 | Ethereum | ✅ Fully Supported |
+| **Linea** (`linea`) | 59144 | Ethereum | ✅ Fully Supported |
+| **Mantle** (`mantle`) | 5000 | Ethereum | ✅ Fully Supported |
+| **Scroll** (`scroll`) | 534352 | Ethereum | ✅ Fully Supported |
 
 ### 🚀 Alternative Layer 1 Blockchains
 
 | Chain | Chain ID* | Consensus | Status |
 |-------|-----------|-----------|--------|
-| **NEAR Protocol** | 99990001 | Nightshade | ✅ Fully Supported |
-| **Cosmos Hub** | 99990002 | Tendermint | ✅ Fully Supported |
-| **Terra** | 99990003 | Tendermint | ✅ Fully Supported |
-| **Sui** | 99990004 | Narwhal/Bullshark | ✅ Fully Supported |
-| **Aptos** | 99990005 | AptosBFT | ✅ Fully Supported |
+| **NEAR Protocol** (`near`) | 99990001 | Nightshade | ✅ Fully Supported |
+| **Cosmos Hub** (`cosmos`) | 99990002 | Tendermint | ✅ Fully Supported |
+| **Sui** (`sui`) | 99990004 | Narwhal/Bullshark | ✅ Fully Supported |
+| **Aptos** (`aptos`) | 99990005 | AptosBFT | ✅ Fully Supported |
 
 *_Custom chain IDs used for non-EVM chains_
 
@@ -43,45 +40,42 @@ Switchboard supports a comprehensive list of blockchain networks for maximum rea
 
 | Chain | Chain ID | Focus Area | Status |
 |-------|----------|------------|--------|
-| **Celestia** | 99990006 | Data Availability | ✅ Fully Supported |
-| **Starknet** | 99990007 | zk-STARK Rollup | ✅ Fully Supported |
-| **Flow** | 99990008 | NFT/Gaming | ✅ Fully Supported |
-| **HECO** | 128 | DeFi | ✅ Fully Supported |
-| **Kroma** | 255 | Layer 2 | ✅ Fully Supported |
+| **Celestia** (`celestia`) | 99990006 | Data Availability | ✅ Fully Supported |
 
 ### 🌍 Additional Popular Networks
 
 | Chain | Chain ID | Ecosystem | Status |
 |-------|----------|-----------|--------|
-| **Celo** | 42220 | Mobile-first | ✅ Fully Supported |
-| **Gnosis Chain** | 100 | Community-driven | ✅ Fully Supported |
-| **Moonbeam** | 1284 | Polkadot Parachain | ✅ Fully Supported |
-| **Harmony** | 1666600000 | Sharding | ✅ Fully Supported |
-| **Cronos** | 25 | Crypto.com | ✅ Fully Supported |
-| **Aurora** | 1313161554 | NEAR Ecosystem | ✅ Fully Supported |
-| **Evmos** | 9001 | Cosmos EVM | ✅ Fully Supported |
-| **Kava** | 2222 | Cosmos DeFi | ✅ Fully Supported |
-| **Klaytn** | 8217 | Korean Platform | ✅ Fully Supported |
-| **Oasis Emerald** | 42262 | Privacy | ✅ Fully Supported |
-| **Telos** | 40 | High Performance | ✅ Fully Supported |
-| **Fuse** | 122 | Payments | ✅ Fully Supported |
-| **Moonriver** | 1285 | Kusama Parachain | ✅ Fully Supported |
-| **Milkomeda C1** | 2001 | Cardano Sidechain | ✅ Fully Supported |
-| **Metis Andromeda** | 1088 | Layer 2 | ✅ Fully Supported |
-| **Boba Network** | 288 | Layer 2 | ✅ Fully Supported |
-| **Syscoin NEVM** | 57 | Bitcoin Merge-mined | ✅ Fully Supported |
-| **Velas** | 106 | AI-powered | ✅ Fully Supported |
-| **Elastos Smart Chain** | 20 | Web3 OS | ✅ Fully Supported |
-| **IoTeX** | 4689 | IoT Platform | ✅ Fully Supported |
+| **Celo** (`celo`) | 42220 | Mobile-first | ✅ Fully Supported |
+| **Gnosis Chain** (`gnosis`) | 100 | Community-driven | ✅ Fully Supported |
+| **Moonbeam** (`moonbeam`) | 1284 | Polkadot Parachain | ✅ Fully Supported |
+| **Cronos** (`cronos`) | 25 | Crypto.com | ✅ Fully Supported |
+| **Aurora** (`aurora`) | 1313161554 | NEAR Ecosystem | ✅ Fully Supported |
+| **Kava** (`kava`) | 2222 | Cosmos DeFi | ✅ Fully Supported |
+| **Kaia** (`kaia`) | 8217 | Formerly Klaytn | ✅ Fully Supported |
+| **Oasis Emerald** (`oasis`) | 42262 | Privacy | ✅ Fully Supported |
+| **Telos** (`telos`) | 40 | High Performance | ✅ Fully Supported |
+| **Fuse** (`fuse`) | 122 | Payments | ✅ Fully Supported |
+| **Moonriver** (`moonriver`) | 1285 | Kusama Parachain | ✅ Fully Supported |
+| **Metis Andromeda** (`metis`) | 1088 | Layer 2 | ✅ Fully Supported |
+| **Boba Network** (`boba`) | 288 | Layer 2 | ✅ Fully Supported |
+| **Syscoin NEVM** (`syscoin`) | 57 | Bitcoin Merge-mined | ✅ Fully Supported |
+| **Elastos Smart Chain** (`elastos`) | 20 | Web3 OS | ✅ Fully Supported |
+| **IoTeX** (`iotex`) | 4689 | IoT Platform | ✅ Fully Supported |
 
 ### 🧪 Testnet Networks
 
 | Chain | Chain ID | Purpose | Status |
 |-------|----------|---------|--------|
-| **Goerli** | 5 | Ethereum Testnet | ✅ Fully Supported |
-| **Sepolia** | 11155111 | Ethereum Testnet | ✅ Fully Supported |
-| **Mumbai** | 80001 | Polygon Testnet | ✅ Fully Supported |
-| **Fuji** | 43113 | Avalanche Testnet | ✅ Fully Supported |
+| **Sepolia** (`sepolia`) | 11155111 | Ethereum Testnet | ✅ Fully Supported |
+| **Fuji** (`fuji`) | 43113 | Avalanche Testnet | ✅ Fully Supported |
+| **BNB Smart Chain Testnet** (`bsc-testnet`) | 97 | EVM | ✅ Fully Supported |
+| **NEAR Testnet** (`near-testnet`) | 99991001 | NEAR JSON-RPC | ✅ Fully Supported |
+| **Cosmos Testnet** (`cosmos-testnet`) | 99991002 | CometBFT RPC | ✅ Fully Supported |
+| **Sui Testnet** (`sui-testnet`) | 99991004 | Sui GraphQL RPC | ✅ Fully Supported |
+| **Aptos Testnet** (`aptos-testnet`) | 99991005 | Aptos REST | ✅ Fully Supported |
+
+The factory also accepts `avalanche-fuji` for `fuji` and `klaytn` for `kaia`. Non-EVM IDs are internal to Switchboard.
 
 ## Usage Examples
 
@@ -98,7 +92,7 @@ switchboard init --chains base,arbitrum,optimism,zksync
 switchboard init --chains near,cosmos,sui,aptos
 
 # Initialize with emerging networks
-switchboard init --chains celestia,starknet,flow
+switchboard init --chains celestia,celo,gnosis
 ```
 
 ### Deploy Across Network Categories
@@ -108,10 +102,10 @@ switchboard init --chains celestia,starknet,flow
 switchboard deploy --chains ethereum,polygon,arbitrum,optimism,bsc,avalanche
 
 # Deploy to Layer 2 ecosystem
-switchboard deploy --chains base,zksync,polygonzkevm,linea,mantle,scroll
+switchboard deploy --chains base,zksync,linea,mantle,scroll
 
 # Deploy to alternative platforms
-switchboard deploy --chains near,cosmos,terra,sui,aptos
+switchboard deploy --chains near,cosmos,sui,aptos
 ```
 
 ### Configure RPC URLs
@@ -126,15 +120,15 @@ switchboard config set rpcs.arbitrum https://arb-mainnet.g.alchemy.com/v2/YOUR_K
 
 # Set Alternative Layer 1 RPCs
 switchboard config set rpcs.near https://rpc.mainnet.near.org
-switchboard config set rpcs.sui https://fullnode.mainnet.sui.io:443
+switchboard config set rpcs.sui https://graphql.mainnet.sui.io/graphql
 ```
 
 ## Network-Specific Considerations
 
 ### EVM Compatibility
-- **Full EVM**: Ethereum, Polygon, Arbitrum, Optimism, BSC, Avalanche, Fantom
+- **Full EVM**: Ethereum, Polygon, Arbitrum, Optimism, BSC, Avalanche
 - **EVM-Compatible**: Most Layer 2s and sidechains
-- **Custom VM**: Near, Cosmos, Terra, Sui, Aptos (require specialized handling)
+- **Custom VM**: NEAR (JSON-RPC), Cosmos Hub and Celestia (CometBFT RPC), Sui (GraphQL RPC), Aptos (REST)
 
 ### Gas and Fee Structures
 
@@ -171,7 +165,7 @@ OPTIMISM_RPC_URL=https://opt-mainnet.g.alchemy.com/v2/YOUR_KEY
 
 # Alternative Layer 1s
 NEAR_RPC_URL=https://rpc.mainnet.near.org
-SUI_RPC_URL=https://fullnode.mainnet.sui.io:443
+SUI_RPC_URL=https://graphql.mainnet.sui.io/graphql
 APTOS_RPC_URL=https://fullnode.mainnet.aptoslabs.com/v1
 ```
 
@@ -179,7 +173,6 @@ APTOS_RPC_URL=https://fullnode.mainnet.aptoslabs.com/v1
 ```env
 # Testnet Networks
 SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
-MUMBAI_RPC_URL=https://polygon-mumbai.g.alchemy.com/v2/YOUR_KEY
 FUJI_RPC_URL=https://api.avax-test.network/ext/bc/C/rpc
 ```
 

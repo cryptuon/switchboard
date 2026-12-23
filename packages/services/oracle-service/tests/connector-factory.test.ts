@@ -1,4 +1,7 @@
 import { ConnectorFactory } from '../src/connector-factory';
+import { AptosConnector } from '../src/connectors/aptos-connector';
+import { CosmosConnector } from '../src/connectors/cosmos-connector';
+import { SuiConnector } from '../src/connectors/sui-connector';
 import { NEARConnector } from '../src/connectors/near-connector';
 
 // Construct only: no connector here calls connect(), so no network is used.
@@ -19,16 +22,42 @@ describe('ConnectorFactory registry', () => {
   });
 
   it('can construct a connector for every registered chain', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      for (const chain of chains) {
-        const connector = ConnectorFactory.createConnector(chain, RPC_URL);
-        expect(connector.getChainName()).toBe(chain);
-        expect(connector.getChainId()).toBe(ConnectorFactory.getChainConfig(chain)?.chainId);
-      }
-    } finally {
-      warn.mockRestore();
+    for (const chain of chains) {
+      const connector = ConnectorFactory.createConnector(chain, RPC_URL);
+      expect(connector.getChainName()).toBe(chain);
+      expect(connector.getChainId()).toBe(ConnectorFactory.getChainConfig(chain)?.chainId);
     }
+  });
+
+  it('routes every non-EVM chain to its RPC connector', () => {
+    const expected = {
+      near: NEARConnector,
+      'near-testnet': NEARConnector,
+      cosmos: CosmosConnector,
+      'cosmos-testnet': CosmosConnector,
+      celestia: CosmosConnector,
+      aptos: AptosConnector,
+      'aptos-testnet': AptosConnector,
+      sui: SuiConnector,
+      'sui-testnet': SuiConnector
+    };
+    const nonEvm = chains.filter(chain => ConnectorFactory.getNetworkType(chain) !== 'evm');
+    expect(nonEvm.sort()).toEqual(Object.keys(expected).sort());
+    for (const [chain, Connector] of Object.entries(expected)) {
+      expect(ConnectorFactory.createConnector(chain, RPC_URL)).toBeInstanceOf(Connector);
+    }
+  });
+
+  it.each([
+    'goerli', 'arbitrum-goerli', 'optimism-goerli', 'base-goerli', 'mumbai',
+    'fantom', 'fantom-testnet', 'celo-alfajores', 'heco', 'harmony', 'velas',
+    'milkomeda', 'terra', 'starknet', 'flow', 'kroma', 'polygonzkevm', 'evmos'
+  ])('rejects %s and omits it from all categories', chain => {
+    expect(ConnectorFactory.isSupported(chain)).toBe(false);
+    expect(Object.values(ConnectorFactory.getSupportedChains()).flat()).not.toContain(chain);
+    expect(() => ConnectorFactory.createConnector(chain, RPC_URL)).toThrow(
+      `Unsupported chain: ${chain}`
+    );
   });
 
   it('keeps testnet ids apart from their mainnets', () => {
@@ -48,6 +77,13 @@ describe('ConnectorFactory registry', () => {
     const connector = ConnectorFactory.createConnector('near-testnet', RPC_URL);
     expect(connector).toBeInstanceOf(NEARConnector);
     expect(connector.getChainId()).not.toBe(ConnectorFactory.getChainConfig('near')!.chainId);
+  });
+
+  it('keeps klaytn as an alias for Kaia', () => {
+    const connector = ConnectorFactory.createConnector('klaytn', RPC_URL);
+    expect(connector.getChainName()).toBe('kaia');
+    expect(connector.getChainId()).toBe(8217);
+    expect(chains).not.toContain('klaytn');
   });
 
   it('accepts avalanche-fuji as an alias of fuji without listing it twice', () => {
