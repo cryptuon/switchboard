@@ -524,42 +524,4 @@ export class EVMConnector extends BaseConnector {
       throw new Error(`Not connected to ${this.config.chainName}`);
     }
   }
-
-  private generateMockHash(): string {
-    return Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-  }
-
-  private getNetworkSpecificValidator(): string {
-    // Different networks have different validator/miner formats
-    switch (this.config.chainName.toLowerCase()) {
-      case 'ethereum':
-        return `0x${this.generateMockHash().substring(0, 40)}`; // Miner address
-      case 'polygon':
-        return `0x${this.generateMockHash().substring(0, 40)}`; // Validator address
-      case 'bsc':
-        return `0x${this.generateMockHash().substring(0, 40)}`; // Validator address
-      default:
-        return `0x${this.generateMockHash().substring(0, 40)}`;
-    }
-  }
-
-  private getNetworkSpecificGasPrice(): string {
-    // Different networks have different typical gas prices
-    const gasMultiplier = this.getGasPriceMultiplier();
-    const baseGasPrice = Math.random() * 50 * gasMultiplier;
-    return baseGasPrice.toFixed(9);
-  }
-
-  private getGasPriceMultiplier(): number {
-    switch (this.config.chainName.toLowerCase()) {
-      case 'ethereum': return 20; // Higher gas prices
-      case 'polygon': return 0.1; // Very low gas prices
-      case 'arbitrum': return 1; // Low gas prices
-      case 'optimism': return 1; // Low gas prices
-      case 'bsc': return 0.2; // Low gas prices
-      case 'avalanche': return 0.5; // Medium gas prices
-      case 'fantom': return 0.1; // Very low gas prices
-      default: return 1;
-    }
-  }
 }
