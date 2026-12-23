@@ -66,8 +66,6 @@ export class CustomerApiService extends BaseService {
     });
 
     this.setupMiddleware();
-    this.setupRoutes();
-    this.setupErrorHandling();
   }
 
   /**
@@ -80,6 +78,9 @@ export class CustomerApiService extends BaseService {
     if (config.database?.url) {
       await this.initializeAuth();
     }
+
+    this.setupRoutes();
+    this.setupErrorHandling();
 
     // Add health checks
     if (this.healthChecker) {
@@ -160,7 +161,7 @@ export class CustomerApiService extends BaseService {
       // Initialize JWT manager
       this.jwtManager = new JWTManager(
         {
-          secretKey: config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
+          secretKey: config.jwtSecret ?? this.configManager.getSecurityConfig().jwtSecret,
           issuer: config.name,
           expiresIn: '15m',
           refreshExpiresIn: '7d',

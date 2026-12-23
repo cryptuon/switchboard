@@ -89,15 +89,25 @@ export class ConfigManager {
   constructor(serviceName: string) {
     this.serviceName = serviceName;
     this.logger = createLogger(`config-${serviceName}`);
-    this.config = this.loadConfiguration();
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret || jwtSecret.length < 32) {
+      throw new ServiceError(
+        'JWT_SECRET is required (>= 32 chars)',
+        ErrorCode.CONFIGURATION_ERROR,
+        500,
+        {},
+        serviceName
+      );
+    }
+    this.config = this.loadConfiguration(jwtSecret);
   }
 
   /**
    * Load and validate configuration
    */
-  private loadConfiguration(): ServiceConfiguration {
+  private loadConfiguration(jwtSecret: string): ServiceConfiguration {
     try {
-      const config = this.buildConfigFromEnvironment();
+      const config = this.buildConfigFromEnvironment(jwtSecret);
       this.validateConfiguration(config);
 
       this.logger.info('Configuration loaded successfully', {
@@ -124,7 +134,7 @@ export class ConfigManager {
   /**
    * Build configuration from environment variables
    */
-  private buildConfigFromEnvironment(): ServiceConfiguration {
+  private buildConfigFromEnvironment(jwtSecret: string): ServiceConfiguration {
     const config: ServiceConfiguration = {
       service: {
         name: this.serviceName,
@@ -145,7 +155,7 @@ export class ConfigManager {
       },
 
       security: {
-        jwtSecret: process.env.JWT_SECRET || 'your-jwt-secret-here',
+        jwtSecret,
         corsOrigins: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000'],
         rateLimitWindow: parseInt(process.env.RATE_LIMIT_WINDOW || '900000'), // 15 minutes
         rateLimitMax: parseInt(process.env.RATE_LIMIT_MAX || '100')
@@ -302,11 +312,6 @@ export class ConfigManager {
    */
   private validateProductionConfig(config: ServiceConfiguration): void {
     const issues: string[] = [];
-
-    // Check for secure JWT secret
-    if (config.security.jwtSecret === 'your-jwt-secret-here') {
-      issues.push('JWT secret must be changed from default value in production');
-    }
 
     // Check for HTTPS URLs in production
     if (!config.solana.rpcUrl.startsWith('https://')) {

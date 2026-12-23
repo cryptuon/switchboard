@@ -99,11 +99,13 @@ flowchart LR
 | Non-EVM readers: Cosmos SDK over CometBFT RPC, NEAR JSON-RPC, Aptos fullnode REST, Sui GraphQL RPC | ✅ | [connectors/](packages/services/oracle-service/src/connectors) |
 | TypeScript SDK with deploy, track and metrics calls against the API service | ✅ | [packages/sdk](packages/sdk) |
 | Storage adapters for MongoDB, PostgreSQL, ClickHouse and DuckDB | 🚧 | [packages/services/shared](packages/services/shared) |
-| Auth: JWT issuing and verification; API-key lookup not implemented | 🚧 | [#8](https://github.com/cryptuon/switchboard/issues/8) |
+| Auth: JWT issuing and verification, API-key lookup | ✅ | [#8](https://github.com/cryptuon/switchboard/issues/8) |
 | Authority check on who may write on-chain state | 🚧 | [#1](https://github.com/cryptuon/switchboard/issues/1) |
 | Latency benchmark for the sub-400ms Solana commit target | 🚧 | [#3](https://github.com/cryptuon/switchboard/issues/3) |
 | Verification of reported state (light-client, BLS, zk) | 📋 | [ROADMAP.md](ROADMAP.md) |
 | Relayers that write to destination chains | 📋 | [ROADMAP.md](ROADMAP.md) |
+
+Services require a `JWT_SECRET` of at least 32 characters at startup. For API-key authentication, send `Authorization: ApiKey <key>`. Save the key when it is issued. Only its public ID and SHA-256 digest are stored for verification. Keys issued before prefix lookup was added must be reissued.
 
 ## Quick start
 
