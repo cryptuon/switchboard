@@ -23,8 +23,6 @@ The `/chains` responses of the API and the core engine, and `ChainInfo` in the S
 | Cosmos SDK | [`cosmos`](https://namespaces.chainagnostic.org/cosmos/caip2) | `chain_id` from the node's `/status` | `cosmos:cosmoshub-4` |
 | Sui | [`sui`](https://namespaces.chainagnostic.org/sui/caip2) | network name | `sui:mainnet` |
 | Aptos | [`aptos`](https://namespaces.chainagnostic.org/aptos/caip2) | numeric `chain_id` | `aptos:1` |
-| Starknet | [`starknet`](https://namespaces.chainagnostic.org/starknet/caip2) | chain id string | `starknet:SN_MAIN` |
-| Flow | [`flow`](https://namespaces.chainagnostic.org/flow/caip2) | network name | `flow:mainnet` |
 | NEAR | none registered | see below | `x-local:near-mainnet` |
 
 Two things to know when you add or change an entry:
