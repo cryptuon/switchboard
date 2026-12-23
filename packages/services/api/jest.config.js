@@ -1,5 +1,8 @@
 module.exports = {
   preset: 'ts-jest',
+  moduleNameMapper: {
+    '^uuid$': require.resolve('uuid')
+  },
   testEnvironment: 'node',
   roots: [
     '<rootDir>/src',

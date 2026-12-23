@@ -4,17 +4,28 @@
  */
 
 import { describe, it, expect } from '@jest/globals';
+import { dependencies } from '../package.json';
 import { ApiService } from '../src/api-service';
 
 describe('API Service - Basic Tests', () => {
+  // The shared config validator requires a supported environment and a 32-character secret.
+  process.env.NODE_ENV = 'development';
+  process.env.JWT_SECRET = 'x'.repeat(32);
+
+  it('declares the workspace services used at runtime', () => {
+    expect(dependencies).toHaveProperty('@switchboard/oracle-service');
+    expect(dependencies).toHaveProperty('@switchboard/services-shared');
+    expect(dependencies).not.toHaveProperty('@switchboard/sdk');
+  });
+
   it('should create ApiService instance', () => {
     const config = {
       name: 'test-api',
       version: '0.1.0',
       port: 3000,
       enableMetrics: false,
-      enableHealthChecks: false
-    } as any; // Type assertion to bypass interface issues
+      enableHealthChecks: false,
+    };
 
     const apiService = new ApiService(config);
     expect(apiService).toBeInstanceOf(ApiService);
@@ -26,8 +37,8 @@ describe('API Service - Basic Tests', () => {
       version: '0.1.0',
       port: 3000,
       enableMetrics: false,
-      enableHealthChecks: false
-    } as any; // Type assertion to bypass interface issues
+      enableHealthChecks: false,
+    };
 
     const apiService = new ApiService(config);
     const app = (apiService as any).app;
@@ -43,8 +54,8 @@ describe('API Service - Basic Tests', () => {
       port: 3000,
       enableMetrics: false,
       enableHealthChecks: false,
-      corsOrigins: ['http://localhost:3000']
-    } as any; // Type assertion to bypass interface issues
+      corsOrigins: ['http://localhost:3000'],
+    };
 
     const apiService = new ApiService(config);
     expect(apiService).toBeInstanceOf(ApiService);
