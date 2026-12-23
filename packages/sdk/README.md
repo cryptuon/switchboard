@@ -2,6 +2,12 @@
 
 The Switchboard SDK provides developers with a unified interface for building cross-chain applications. With the SDK, you can write code once and deploy everywhere, achieving 90% code reuse across all supported chains.
 
+## Customer API
+
+The [OpenAPI 3.1 specification](../services/customer-api/openapi.yaml) lists the HTTP routes and schemas. Set `apiServiceUrl` to the service root, such as `http://localhost:3000`. The SDK adds the route prefixes.
+
+The Customer API has no fee estimate or WebSocket endpoint. The SDK no longer exposes `calculateFee`, WebSocket options, or the `webSocketConnected` metric. Use `trackTransaction(deploymentId)` and `getRealTimeMetrics()` to request current snapshots.
+
 ## Features
 
 - **Unified API**: Single interface for cross-chain interactions

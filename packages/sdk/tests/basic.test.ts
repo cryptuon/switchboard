@@ -10,18 +10,6 @@ import Switchboard, { ChainSyncConfig } from '../src/index';
 const mockFetch = jest.fn() as jest.MockedFunction<typeof fetch>;
 (global as any).fetch = mockFetch;
 
-// Mock WebSocket
-const mockWebSocket = {
-  readyState: 1,
-  on: jest.fn(),
-  close: jest.fn(),
-  send: jest.fn()
-};
-
-jest.mock('ws', () => ({
-  WebSocket: jest.fn(() => mockWebSocket)
-}));
-
 describe('Switchboard SDK - Basic Functionality', () => {
   let sdk: Switchboard;
   let mockConfig: ChainSyncConfig;
