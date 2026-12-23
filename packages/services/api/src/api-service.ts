@@ -51,8 +51,6 @@ export class ApiService extends BaseService {
     super(config);
     this.app = express();
     this.setupMiddleware();
-    this.setupRoutes();
-    this.setupErrorHandling();
   }
 
   /**
@@ -73,6 +71,9 @@ export class ApiService extends BaseService {
 
     // Initialize authentication system
     await this.initializeAuth();
+
+    this.setupRoutes();
+    this.setupErrorHandling();
 
     // Initialize streaming oracle connection
     await this.initializeStreamingOracle();
@@ -161,7 +162,7 @@ export class ApiService extends BaseService {
       this.jwtManager = new JWTManager(
         {
           secretKey:
-            config.jwtSecret || process.env.JWT_SECRET || 'default-secret',
+            config.jwtSecret ?? this.configManager.getSecurityConfig().jwtSecret,
           issuer: config.name,
           expiresIn: '15m',
           refreshExpiresIn: '7d',
@@ -858,7 +859,7 @@ export class ApiService extends BaseService {
         const timer = this.metricsCollector?.createTimer();
 
         const { apiKey: rawKey, keyData } =
-          await this.jwtManager!.generateAPIKey(user.id, name, permissions);
+          await this.jwtManager!.generateAPIKey(user.userId, name, permissions);
         if (expiresInDays) {
           keyData.expiresAt = new Date(
             Date.now() + expiresInDays * 24 * 60 * 60 * 1000
@@ -890,7 +891,7 @@ export class ApiService extends BaseService {
     authRouter.get('/api-keys', this.authMiddleware.authenticate({ required: true }), async (req: Request, res: Response, next: NextFunction) => {
       try {
         const user = (req as any).user;
-        const apiKeys = await this.userRepository!.findAPIKeysByUserId(user.id);
+        const apiKeys = await this.userRepository!.findAPIKeysByUserId(user.userId);
 
         res.json({
           success: true,

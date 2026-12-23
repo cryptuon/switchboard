@@ -5,6 +5,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import type { DocumentStorageAdapter } from '../storage/interfaces/storage-adapter';
 import rateLimit from 'express-rate-limit';
 import { JWTManager, JWTPayload, APIKey } from './jwt-manager';
 import { ServiceError, ErrorCode } from '../errors/service-errors';
@@ -23,6 +24,7 @@ export interface AuthMiddlewareConfig {
   logger: Logger;
   metricsCollector?: MetricsCollector;
   getUserById?: (id: string) => Promise<any>;
+  apiKeyStorage?: Pick<DocumentStorageAdapter, 'findOne'>;
   getAPIKeyById?: (id: string) => Promise<APIKey | null>;
   rateLimitConfig?: {
     windowMs: number;
@@ -43,7 +45,10 @@ export class AuthMiddleware {
     this.logger = config.logger;
     this.metricsCollector = config.metricsCollector;
     this.getUserById = config.getUserById;
-    this.getAPIKeyById = config.getAPIKeyById;
+    const storage = config.apiKeyStorage;
+    this.getAPIKeyById = config.getAPIKeyById ?? (storage
+      ? id => storage.findOne<APIKey>('api_keys', { id })
+      : undefined);
   }
 
   /**
@@ -148,20 +153,6 @@ export class AuthMiddleware {
             );
           }
 
-          // Extract key ID from API key format: cs_keyId_hash
-          const keyParts = apiKey.split('_');
-          if (keyParts.length < 2 || keyParts[0] !== 'cs') {
-            throw new ServiceError(
-              'Invalid API key format',
-              ErrorCode.AUTHENTICATION_ERROR,
-              401,
-              {},
-              'auth-middleware'
-            );
-          }
-
-          // For this implementation, we'll need to search by the full key
-          // In production, you'd want a more efficient lookup mechanism
           const storedKey = await this.findAPIKeyByValue(apiKey);
 
           if (!storedKey || !(await this.jwtManager.validateAPIKey(apiKey, storedKey))) {
@@ -341,22 +332,9 @@ export class AuthMiddleware {
     };
   }
 
-  /**
-   * Helper method to find API key by value
-   * In production, this should be optimized with proper indexing
-   */
-  private async findAPIKeyByValue(_apiKey: string): Promise<APIKey | null> {
-    // This is a simplified implementation
-    // In production, you'd want to implement proper API key lookup
-    // possibly by storing a hash of the key as an index
-
-    if (!this.getAPIKeyById) {
-      return null;
-    }
-
-    // For now, return null - this needs to be implemented based on your storage solution
-    // You would typically store API keys with a searchable hash or prefix
-    this.logger.warn('API key lookup not fully implemented - needs storage integration');
-    return null;
+  private async findAPIKeyByValue(apiKey: string): Promise<APIKey | null> {
+    const match = /^cs_([a-f0-9]{24})_[a-f0-9]{64}$/.exec(apiKey);
+    if (!match || !this.getAPIKeyById) return null;
+    return this.getAPIKeyById(match[1]);
   }
 }
