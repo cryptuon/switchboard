@@ -2,78 +2,37 @@
 
 Switchboard exposes a REST API through the Customer API service (port 3000).
 
+The [Customer API OpenAPI 3.1 specification](https://github.com/cryptuon/switchboard/blob/main/packages/services/customer-api/openapi.yaml) lists the routes, request schemas and responses. The service does not provide fee estimates or a WebSocket endpoint.
+
 ## Base URL
 
-```
-https://api.switchboard.dev/api/v1
-```
-
-For local development:
-
-```
-http://localhost:3000/api/v1
-```
+Use the service root, such as `http://localhost:3000` for local development. The paths below include their prefixes.
 
 ## Authentication
 
-All API requests (except health checks) require authentication. See [Authentication](authentication.md) for details.
+The service currently sets up routes before initializing authentication. It skips the conditional `/auth` routes and uses the unauthenticated fallback for deployment and customer creation. Token refresh returns 501 even when the auth routes are mounted and a refresh token is supplied.
 
 ## Quick Reference
 
-### Authentication
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/register` | Register new user |
-| POST | `/auth/login` | Login and get JWT |
-| POST | `/auth/refresh` | Refresh JWT token |
-| POST | `/auth/api-keys` | Create API key |
-| GET | `/auth/api-keys` | List API keys |
-
-### Deployments
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/deploy` | Create deployment |
-| GET | `/deploy/:id` | Get deployment status |
-| GET | `/deploy/:id/status` | Get detailed status |
-| GET | `/deploy` | List deployments |
-
-### Chains
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/chains` | List supported chains |
-| GET | `/chains/:id` | Get chain details |
-| GET | `/chains/:id/status` | Get chain health |
-
-### Transactions
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/transactions` | List transactions |
-| GET | `/transactions/:hash` | Get transaction |
-| POST | `/transactions/track` | Track transaction |
-
-### Billing
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/billing/plans` | List available plans |
-| POST | `/billing/customers` | Create customer |
-| POST | `/billing/subscriptions` | Create subscription |
-| GET | `/billing/usage` | Get usage stats |
-
-### Health
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Service health check |
-| GET | `/metrics/streaming` | Real-time metrics |
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | Check service health |
+| GET | `/metrics` | Read Prometheus metrics when enabled |
+| GET | `/info` | Read service information |
+| POST | `/auth/register` | Register a user (conditional) |
+| POST | `/auth/login` | Sign in (conditional) |
+| POST | `/auth/refresh` | Request token refresh (conditional, unimplemented) |
+| POST | `/api/v1/deploy` | Start a deployment |
+| GET | `/api/v1/deploy/{deploymentId}/status` | Check deployment status |
+| GET | `/api/v1/chains` | List chains |
+| GET | `/api/v1/transactions` | List transactions |
+| GET | `/api/v1/metrics/streaming` | Read streaming metrics |
+| GET | `/api/v1/billing/plans` | List plans when Stripe is configured |
+| POST | `/api/v1/billing/customers` | Create a customer when Stripe is configured |
 
 ## Response Format
 
-All responses follow a consistent format:
+Core Engine returns the following JSON envelopes for application requests. Service information, health, metrics and rate limit responses use separate schemas.
 
 ### Success Response
 
@@ -100,44 +59,11 @@ All responses follow a consistent format:
 
 ## Rate Limiting
 
-Default rate limits:
-
-| Tier | Requests/Minute | Requests/Day |
-|------|-----------------|--------------|
-| Free | 60 | 1,000 |
-| Pro | 300 | 10,000 |
-| Enterprise | Unlimited | Unlimited |
-
-Rate limit headers:
-
-```
-X-RateLimit-Limit: 60
-X-RateLimit-Remaining: 45
-X-RateLimit-Reset: 1640995200
-```
+The Customer API limits requests under `/api`. A 429 response includes `retryAfter` in seconds.
 
 ## Pagination
 
-List endpoints support pagination:
-
-```
-GET /api/v1/deployments?page=1&limit=20
-```
-
-Response includes pagination metadata:
-
-```json
-{
-  "success": true,
-  "data": [...],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "total": 150,
-    "pages": 8
-  }
-}
-```
+Use `GET /api/v1/transactions?page=1&limit=20` to request a page of transactions. The response contains records in `data.data` and page information in `data.pagination`.
 
 ## Next Steps
 

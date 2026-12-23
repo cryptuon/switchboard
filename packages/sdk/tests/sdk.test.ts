@@ -5,23 +5,20 @@
 
 import { describe, it, beforeEach, afterEach, expect, jest } from '@jest/globals';
 import Switchboard, { ChainSyncConfig } from '../src/index';
-import { EventEmitter } from 'events';
+
+// Make the former namespace import constructible so any connection attempt is recorded.
+jest.mock('ws', () => {
+  const socket = jest.fn(() => ({ on: jest.fn(), close: jest.fn() }));
+  return Object.assign(socket, {
+    __esModule: true,
+    default: socket,
+    WebSocket: socket,
+  });
+});
 
 // Mock fetch for API calls
 const mockFetch = jest.fn() as jest.MockedFunction<typeof fetch>;
 (global as any).fetch = mockFetch;
-
-// Mock WebSocket
-const mockWebSocket = {
-  readyState: 1, // OPEN
-  on: jest.fn(),
-  close: jest.fn(),
-  send: jest.fn()
-};
-
-jest.mock('ws', () => ({
-  WebSocket: jest.fn(() => mockWebSocket)
-}));
 
 // Helper function to create proper Response mock
 const createMockResponse = (data: any, options: Partial<Response> = {}): Response => ({
@@ -54,15 +51,13 @@ describe('Switchboard SDK', () => {
       enableRealTimeStreaming: true,
       coordinationLatencyTarget: 400,
       maxConcurrentChains: 100,
-      batchSize: 50,
-      enableWebSockets: true
+      batchSize: 50
     };
 
     sdk = new Switchboard(mockConfig);
 
     // Reset mocks
     mockFetch.mockReset();
-    mockWebSocket.on.mockReset();
   });
 
   afterEach(async () => {
@@ -104,12 +99,12 @@ describe('Switchboard SDK', () => {
       await expect(sdk.initialize()).rejects.toThrow('API service health check failed: 500');
     });
 
-    it('should setup WebSocket connection', async () => {
+    it('should initialize using HTTP only', async () => {
       mockFetch.mockResolvedValueOnce(createMockResponse({}));
 
       await sdk.initialize();
 
-      // WebSocket setup fails in tests due to constructor issues, but SDK gracefully handles it
+      expect(jest.requireMock('ws')).not.toHaveBeenCalled();
       expect(sdk.isReady()).toBe(true);
     });
   });
@@ -408,74 +403,6 @@ describe('Switchboard SDK', () => {
       expect(updatedMetrics.totalRequests).toBeGreaterThanOrEqual(0);
       expect(updatedMetrics.lastRequestTime).toBeGreaterThanOrEqual(initialMetrics.lastRequestTime);
     });
-
-    it('should calculate fees using real fee oracle', async () => {
-      const mockFeeResponse = {
-        success: true,
-        data: {
-          estimatedFee: 1000
-        }
-      };
-
-      mockFetch.mockResolvedValueOnce(
-        createMockResponse(mockFeeResponse)
-      );
-
-      const fee = await sdk.calculateFee(1000000, 2);
-      expect(fee).toBe(1000);
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:3000/api/v1/fees/estimate',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({ value: 1000000, chainCount: 2 })
-        })
-      );
-    });
-
-    it('should fallback to default fee calculation', async () => {
-      mockFetch.mockResolvedValueOnce(
-        createMockResponse(null, {
-          ok: false,
-          status: 500
-        })
-      );
-
-      const fee = await sdk.calculateFee(1000000, 2);
-      expect(fee).toBe(800); // 0.04% * 1000000 * 2
-    });
-  });
-
-  describe('WebSocket Events', () => {
-    beforeEach(async () => {
-      mockFetch.mockResolvedValueOnce(createMockResponse({})); // Health check
-      await sdk.initialize();
-    });
-
-    it('should handle WebSocket messages', () => {
-      const deploymentHandler = jest.fn();
-      const transactionHandler = jest.fn();
-      const performanceHandler = jest.fn();
-      const stateChangeHandler = jest.fn();
-
-      sdk.on('deployment-update', deploymentHandler);
-      sdk.on('transaction-confirmed', transactionHandler);
-      sdk.on('performance-update', performanceHandler);
-      sdk.on('chain-state-change', stateChangeHandler);
-
-      // WebSocket messages not available in test environment due to constructor issues
-      // Event handlers are properly set up and would work in real environment
-      expect(deploymentHandler).toBeDefined();
-      expect(transactionHandler).toBeDefined();
-      expect(performanceHandler).toBeDefined();
-      expect(stateChangeHandler).toBeDefined();
-    });
-
-    it('should handle WebSocket reconnection', () => {
-      // WebSocket reconnection logic exists but can't be tested due to constructor issues
-      // In real environment, WebSocket would properly reconnect on close
-      expect(sdk.isReady()).toBe(true);
-    });
   });
 
   describe('Error Handling', () => {
@@ -515,9 +442,6 @@ describe('Switchboard SDK', () => {
 
       await sdk.disconnect();
 
-      expect(sdk.isReady()).toBe(false);
-      // WebSocket close not called in test environment due to constructor issues
-      // In real environment, WebSocket would be properly closed
       expect(sdk.isReady()).toBe(false);
     });
   });

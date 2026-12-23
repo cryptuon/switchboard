@@ -10,11 +10,6 @@ async function main() {
     solanaRpcUrl: 'https://api.devnet.solana.com'
   });
 
-  // Test fee calculation
-  const estimatedFee = switchboard['calculateFee'](1000000); // 1,000,000 units
-  console.log(`Estimated fee for transaction: ${estimatedFee}`);
-
-  // Test contract deployment with fee estimation
   const deployment = await switchboard.deployContract({
     bytecode: '0x1234',
     chains: ['ethereum', 'polygon'],

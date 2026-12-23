@@ -7,7 +7,6 @@
 
 // import { StreamingStateOracle } from '@switchboard/oracle-service';
 import { Keypair } from '@solana/web3.js';
-import * as WebSocket from 'ws';
 import { EventEmitter } from 'events';
 
 export interface ChainSyncConfig {
@@ -28,11 +27,6 @@ export interface ChainSyncConfig {
 
   // Chain RPC endpoints (auto-discovered if not provided)
   chains?: { [chainName: string]: string };
-
-  // WebSocket settings
-  enableWebSockets?: boolean; // Default: true
-  reconnectInterval?: number; // Default: 5000ms
-  maxReconnectAttempts?: number; // Default: 5
 }
 
 export class Switchboard extends EventEmitter {
@@ -41,8 +35,6 @@ export class Switchboard extends EventEmitter {
   private apiServiceUrl: string;
   private syncServiceUrl: string;
   private isConnected = false;
-  private webSocket?: WebSocket;
-  private reconnectAttempts = 0;
   private performanceMetrics: PerformanceMetrics;
 
   constructor(config: ChainSyncConfig) {
@@ -52,9 +44,6 @@ export class Switchboard extends EventEmitter {
       coordinationLatencyTarget: 400,
       maxConcurrentChains: 100,
       batchSize: 50,
-      enableWebSockets: true,
-      reconnectInterval: 5000,
-      maxReconnectAttempts: 5,
       ...config
     };
 
@@ -84,11 +73,6 @@ export class Switchboard extends EventEmitter {
 
       // Connect to API service
       await this.connectToApiService();
-
-      // Setup WebSocket connection for real-time updates
-      if (this.config.enableWebSockets) {
-        await this.setupWebSocketConnection();
-      }
 
       this.isConnected = true;
       this.emit('connected');
@@ -135,86 +119,6 @@ export class Switchboard extends EventEmitter {
       console.warn('⚠️ API service connection failed:', error);
       throw error;
     }
-  }
-
-  /**
-   * Setup WebSocket connection for real-time updates
-   */
-  private async setupWebSocketConnection(): Promise<void> {
-    const wsUrl = this.apiServiceUrl.replace('http', 'ws') + '/ws';
-
-    try {
-      this.webSocket = new (WebSocket as any)(wsUrl);
-
-      this.webSocket.on('open', () => {
-        console.log('🌐 WebSocket connected for real-time updates');
-        this.reconnectAttempts = 0;
-        this.emit('websocket-connected');
-      });
-
-      this.webSocket.on('message', (data) => {
-        try {
-          const message = JSON.parse(data.toString());
-          this.handleWebSocketMessage(message);
-        } catch (error) {
-          console.warn('⚠️ Failed to parse WebSocket message:', error);
-        }
-      });
-
-      this.webSocket.on('close', () => {
-        console.log('🔌 WebSocket disconnected');
-        this.emit('websocket-disconnected');
-        this.attemptReconnect();
-      });
-
-      this.webSocket.on('error', (error) => {
-        console.error('❌ WebSocket error:', error);
-        this.emit('websocket-error', error);
-      });
-
-    } catch (error) {
-      console.warn('⚠️ WebSocket setup failed:', error);
-    }
-  }
-
-  /**
-   * Handle incoming WebSocket messages
-   */
-  private handleWebSocketMessage(message: any): void {
-    switch (message.type) {
-      case 'deployment-update':
-        this.emit('deployment-update', message.data);
-        break;
-      case 'transaction-confirmed':
-        this.emit('transaction-confirmed', message.data);
-        break;
-      case 'performance-metrics':
-        this.updatePerformanceMetrics(message.data);
-        this.emit('performance-update', message.data);
-        break;
-      case 'chain-state-change':
-        this.emit('chain-state-change', message.data);
-        break;
-      default:
-        console.log('📨 Unknown WebSocket message type:', message.type);
-    }
-  }
-
-  /**
-   * Attempt WebSocket reconnection
-   */
-  private attemptReconnect(): void {
-    if (this.reconnectAttempts >= (this.config.maxReconnectAttempts || 5)) {
-      console.error('❌ Max reconnection attempts reached');
-      return;
-    }
-
-    this.reconnectAttempts++;
-    console.log(`🔄 Attempting WebSocket reconnection (${this.reconnectAttempts}/${this.config.maxReconnectAttempts})`);
-
-    setTimeout(() => {
-      this.setupWebSocketConnection();
-    }, this.config.reconnectInterval || 5000);
   }
 
   /**
@@ -421,8 +325,7 @@ export class Switchboard extends EventEmitter {
       return {
         ...(result as any).data,
         sdkMetrics: this.performanceMetrics,
-        connectionStatus: this.isConnected,
-        webSocketConnected: this.webSocket?.readyState === WebSocket.OPEN
+        connectionStatus: this.isConnected
       };
 
     } catch (error) {
@@ -465,10 +368,6 @@ export class Switchboard extends EventEmitter {
   async disconnect(): Promise<void> {
     console.log('🔌 Disconnecting Switchboard SDK...');
 
-    if (this.webSocket) {
-      this.webSocket.close();
-    }
-
     // if (this.streamingOracle) {
     //   await this.streamingOracle.stopStreaming();
     // }
@@ -491,41 +390,6 @@ export class Switchboard extends EventEmitter {
    */
   isReady(): boolean {
     return this.isConnected;
-  }
-
-  /**
-   * Calculate estimated fees using real fee oracle
-   * @param value Transaction value in smallest denomination
-   * @returns Estimated fee
-   */
-  async calculateFee(value: number, chainCount = 1): Promise<number> {
-    try {
-      // Use real fee calculation if connected
-      if (this.isConnected) {
-        const response = await fetch(`${this.apiServiceUrl}/api/v1/fees/estimate`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(this.config.apiKey && { 'Authorization': `Bearer ${this.config.apiKey}` })
-          },
-          body: JSON.stringify({ value, chainCount })
-        });
-
-        if (response.ok) {
-          const result = await response.json();
-          return (result as any).data.estimatedFee;
-        }
-      }
-
-      // Fallback to default calculation
-      const feeRate = 4; // 0.04% (4 basis points)
-      return (value * feeRate * chainCount) / 10000;
-
-    } catch (error) {
-      console.warn('⚠️ Fee calculation failed, using fallback:', error);
-      const feeRate = 4;
-      return (value * feeRate * chainCount) / 10000;
-    }
   }
 
   // Utility methods for chain information
@@ -614,7 +478,6 @@ export interface RealTimeMetrics {
   timestamp: string;
   sdkMetrics: PerformanceMetrics;
   connectionStatus: boolean;
-  webSocketConnected: boolean;
 }
 
 export interface PerformanceMetrics {
