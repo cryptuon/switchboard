@@ -4,6 +4,7 @@
  * Provides JWT token generation, validation, and management
  */
 
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { ServiceError, ErrorCode } from '../errors/service-errors';
@@ -61,7 +62,7 @@ export class JWTManager {
 
     if (!config.secretKey || config.secretKey.length < 32) {
       throw new ServiceError(
-        'JWT secret key must be at least 32 characters long',
+        'JWT_SECRET is required (>= 32 chars)',
         ErrorCode.CONFIGURATION_ERROR,
         500,
         { keyLength: config.secretKey?.length || 0 },
@@ -171,11 +172,12 @@ export class JWTManager {
    */
   async generateAPIKey(userId: string, name: string, permissions: string[]): Promise<{ apiKey: string; keyData: APIKey }> {
     try {
-      const apiKey = `cs_${Buffer.from(`${userId}_${Date.now()}_${Math.random()}`).toString('base64').slice(0, 32)}`;
-      const keyHash = await bcrypt.hash(apiKey, this.config.saltRounds);
+      const id = randomBytes(12).toString('hex');
+      const apiKey = `cs_${id}_${randomBytes(32).toString('hex')}`;
+      const keyHash = createHash('sha256').update(apiKey).digest('hex');
 
       const keyData: APIKey = {
-        id: `key_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+        id,
         userId,
         name,
         keyHash,
@@ -214,11 +216,13 @@ export class JWTManager {
         return false;
       }
 
-      if (storedKeyData.expiresAt && storedKeyData.expiresAt < new Date()) {
+      if (storedKeyData.expiresAt && storedKeyData.expiresAt <= new Date()) {
         return false;
       }
 
-      const isValid = await bcrypt.compare(apiKey, storedKeyData.keyHash);
+      const actual = createHash('sha256').update(apiKey).digest();
+      const expected = Buffer.from(storedKeyData.keyHash, 'hex');
+      const isValid = expected.length === actual.length && timingSafeEqual(actual, expected);
 
       this.logger.debug('API key validation', {
         keyId: storedKeyData.id,
