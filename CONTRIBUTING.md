@@ -15,7 +15,7 @@ Thanks for your interest in contributing. Switchboard is alpha: APIs, schemas an
 
 ## Development setup
 
-Node.js 22+ and npm. For the Anchor programs: Rust, the Solana CLI and Anchor 0.31.x.
+Node.js 22+ and npm. For the Anchor programs: Rust, the Solana CLI 4.4.1 and Anchor 1.2.2.
 
 ```bash
 npm ci

@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::hash::hash;
+use solana_sha256_hasher::hash;
 
 declare_id!("F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn");
 

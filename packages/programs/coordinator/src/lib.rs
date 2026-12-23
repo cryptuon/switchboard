@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::hash::hash;
+use solana_sha256_hasher::hash;
 use std::collections::HashMap;
 
 declare_id!("CZP1U8GuiYYW8P3FRTb23nkFBKiKHcwX64oxxMp9QYtP");
@@ -53,7 +53,7 @@ pub mod coordinator {
 
             // Store in dynamic registry (unlimited chains)
             if i < MAX_CHAINS_PER_BATCH {
-                sync_account.recent_chains[i] = ChainSyncEntry {
+                *sync_account.recent_chains[i] = ChainSyncEntry {
                     chain_id: chain_state.chain_id,
                     block_number: chain_state.block_number,
                     state_hash: chain_state.state_hash,
@@ -291,7 +291,8 @@ pub struct SyncStatus {
     pub slot: u64,
     pub successfully_synced: u32,
     pub is_streaming: bool,
-    pub recent_chains: [ChainSyncEntry; MAX_CHAINS_PER_BATCH], // Store recent batch
+    // Box the entries to fit the SBF stack while preserving the fixed Borsh layout.
+    pub recent_chains: [Box<ChainSyncEntry>; MAX_CHAINS_PER_BATCH],
 }
 
 impl SyncStatus {
