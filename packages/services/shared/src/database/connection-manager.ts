@@ -362,10 +362,12 @@ export class DatabaseConnectionManager {
         serverSelectionTimeoutMS: this.config.connectionTimeoutMillis || 5000,
         socketTimeoutMS: this.config.acquireTimeoutMillis || 45000,
         family: 4, // Use IPv4, skip trying IPv6
-        ssl: this.config.ssl !== false,
+        // Preserve TLS by default. An explicit URI option must not conflict with ssl.
+        ...(this.config.ssl === undefined && /[?&](?:tls|ssl)=/i.test(this.config.url)
+          ? {}
+          : { ssl: this.config.ssl !== false }),
         retryWrites: true,
         retryReads: true,
-        bufferMaxEntries: 0,
         bufferCommands: false
       };
 

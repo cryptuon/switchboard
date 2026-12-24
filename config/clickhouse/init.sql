@@ -244,6 +244,18 @@ SETTINGS index_granularity = 8192;
 -- MATERIALIZED VIEWS FOR REAL-TIME ANALYTICS
 -- =====================================================
 
+-- Create destination table for materialized view
+CREATE TABLE IF NOT EXISTS performance_summary_hourly (
+    hour DateTime,
+    service_name String,
+    metric_name String,
+    avg_value Float64,
+    min_value Float64,
+    max_value Float64,
+    sample_count UInt64
+) ENGINE = SummingMergeTree()
+ORDER BY (hour, service_name, metric_name);
+
 -- Hourly performance summary
 CREATE MATERIALIZED VIEW IF NOT EXISTS hourly_performance_mv
 TO performance_summary_hourly
@@ -258,17 +270,17 @@ AS SELECT
 FROM performance_metrics
 GROUP BY hour, service_name, metric_name;
 
--- Create destination table for materialized view
-CREATE TABLE IF NOT EXISTS performance_summary_hourly (
-    hour DateTime,
-    service_name String,
-    metric_name String,
-    avg_value Float64,
-    min_value Float64,
-    max_value Float64,
-    sample_count UInt64
+-- Create destination table
+CREATE TABLE IF NOT EXISTS coordination_summary_daily (
+    date Date,
+    total_coordinations UInt64,
+    successful_coordinations UInt64,
+    sla_compliant UInt64,
+    avg_latency_ms Float64,
+    p95_latency_ms Float64,
+    p99_latency_ms Float64
 ) ENGINE = SummingMergeTree()
-ORDER BY (hour, service_name, metric_name);
+ORDER BY date;
 
 -- Daily coordination performance summary
 CREATE MATERIALIZED VIEW IF NOT EXISTS daily_coordination_mv
@@ -284,18 +296,6 @@ AS SELECT
 FROM coordination_logs
 GROUP BY date;
 
--- Create destination table
-CREATE TABLE IF NOT EXISTS coordination_summary_daily (
-    date Date,
-    total_coordinations UInt64,
-    successful_coordinations UInt64,
-    sla_compliant UInt64,
-    avg_latency_ms Float64,
-    p95_latency_ms Float64,
-    p99_latency_ms Float64
-) ENGINE = SummingMergeTree()
-ORDER BY date;
-
 -- =====================================================
 -- INDEXES FOR QUERY OPTIMIZATION
 -- =====================================================
@@ -306,10 +306,10 @@ ALTER TABLE blockchain_events ADD INDEX idx_deployment (deployment_id) TYPE bloo
 
 -- Performance metrics indexes
 ALTER TABLE performance_metrics ADD INDEX idx_service_metric (service_name, metric_name) TYPE minmax GRANULARITY 1;
-ALTER TABLE performance_metrics ADD INDEX idx_tags (tags) TYPE bloom_filter GRANULARITY 1;
+ALTER TABLE performance_metrics ADD INDEX idx_tags (mapKeys(tags)) TYPE bloom_filter GRANULARITY 1;
 
 -- Coordination logs indexes
-ALTER TABLE coordination_logs ADD INDEX idx_performance_tier (performance_tier) TYPE set GRANULARITY 1;
+ALTER TABLE coordination_logs ADD INDEX idx_performance_tier (performance_tier) TYPE set(16) GRANULARITY 1;
 ALTER TABLE coordination_logs ADD INDEX idx_deployment (deployment_id) TYPE bloom_filter GRANULARITY 1;
 
 -- =====================================================
@@ -333,14 +333,13 @@ ALTER TABLE coordination_logs ADD INDEX idx_deployment (deployment_id) TYPE bloo
 -- =====================================================
 
 -- Insert sample performance metrics
-INSERT INTO performance_metrics VALUES
-('coordination_latency', 'oracle-service', 250.5, 'ms', {'chain': 'ethereum'}, now64(), 'ethereum', 'deploy_123'),
-('deployment_time', 'sync-service', 1200.0, 'ms', {'chains': '2'}, now64(), NULL, 'deploy_123'),
-('transaction_throughput', 'api-service', 45.2, 'tps', {'endpoint': 'deploy'}, now64(), NULL, NULL);
+-- The image entrypoint feeds multiquery input one line at a time.
+INSERT INTO performance_metrics VALUES ('coordination_latency', 'oracle-service', 250.5, 'ms', {'chain': 'ethereum'}, now64(), 'ethereum', 'deploy_123');
+INSERT INTO performance_metrics VALUES ('deployment_time', 'sync-service', 1200.0, 'ms', {'chains': '2'}, now64(), NULL, 'deploy_123');
+INSERT INTO performance_metrics VALUES ('transaction_throughput', 'api-service', 45.2, 'tps', {'endpoint': 'deploy'}, now64(), NULL, NULL);
 
 -- Insert sample coordination log
-INSERT INTO coordination_logs VALUES
-('coord_123', 'deploy_123', now64() - 1, now64() - 0.8, now64() - 0.5, now64() - 0.2, 250, 180, 70, ['ethereum', 'polygon'], 2, true, NULL, 'solana_tx_456', 'good', toDate(now64()));
+INSERT INTO coordination_logs VALUES ('coord_123', 'deploy_123', now64() - INTERVAL 1 SECOND, now64() - INTERVAL 800 MILLISECOND, now64() - INTERVAL 500 MILLISECOND, now64() - INTERVAL 200 MILLISECOND, 250, 180, 70, ['ethereum', 'polygon'], 2, true, NULL, 'solana_tx_456', 'good');
 
 -- =====================================================
 -- USER MANAGEMENT

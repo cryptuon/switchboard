@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!packages/**/package.json
+!packages/services/shared/src/**
+!packages/services/oracle-service/src/**
+!packages/services/core-engine/src/**
+!packages/services/customer-api/src/**
+!packages/services/*/tsconfig.json
+!docker/start-service.cjs
+**/node_modules
+**/.env*
+**/*.pem
+**/*keypair*.json
