@@ -32,7 +32,7 @@ async function runMultiNetworkDemo() {
 
       // Alternative Layer 1s
       'near': 'https://rpc.mainnet.near.org',
-      'sui': 'https://fullnode.mainnet.sui.io:443',
+      'sui': 'https://graphql.mainnet.sui.io/graphql',
       'aptos': 'https://fullnode.mainnet.aptoslabs.com/v1',
       'cosmos': 'https://cosmos-rpc.polkachu.com',
 

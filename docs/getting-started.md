@@ -222,7 +222,7 @@ ARBITRUM_RPC_URL=https://goerli-rollup.arbitrum.io/rpc
 
 # Alternative Layer 1s (development)
 NEAR_RPC_URL=https://rpc.testnet.near.org
-SUI_RPC_URL=https://fullnode.testnet.sui.io
+SUI_RPC_URL=https://graphql.testnet.sui.io/graphql
 APTOS_RPC_URL=https://fullnode.testnet.aptoslabs.com
 
 # Private Keys (use test keys only!)

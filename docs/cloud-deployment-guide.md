@@ -293,7 +293,7 @@ OPTIMISM_RPC_URL=https://opt-mainnet.g.alchemy.com/v2/YOUR_KEY
 BSC_RPC_URL=https://bsc-dataseed.binance.org/
 AVALANCHE_RPC_URL=https://api.avax.network/ext/bc/C/rpc
 NEAR_RPC_URL=https://rpc.mainnet.near.org
-SUI_RPC_URL=https://fullnode.mainnet.sui.io:443
+SUI_RPC_URL=https://graphql.mainnet.sui.io/graphql
 APTOS_RPC_URL=https://fullnode.mainnet.aptoslabs.com/v1
 COSMOS_RPC_URL=https://cosmos-rpc.polkachu.com
 

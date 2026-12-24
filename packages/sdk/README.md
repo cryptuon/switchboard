@@ -55,7 +55,7 @@ const switchboard = new Switchboard({
   polygonRpcUrl: 'https://polygon-mainnet.g.alchemy.com/v2/your-key',
   arbitrumRpcUrl: 'https://arb-mainnet.g.alchemy.com/v2/your-key',
   nearRpcUrl: 'https://rpc.mainnet.near.org',
-  suiRpcUrl: 'https://fullnode.mainnet.sui.io:443'
+  suiRpcUrl: 'https://graphql.mainnet.sui.io/graphql'
   // ... configure any of 50+ supported networks
 });
 
@@ -102,7 +102,7 @@ const config = {
 const config = {
   nearRpcUrl: 'https://rpc.mainnet.near.org',
   cosmosRpcUrl: 'https://cosmos-rpc.polkachu.com',
-  suiRpcUrl: 'https://fullnode.mainnet.sui.io:443',
+  suiRpcUrl: 'https://graphql.mainnet.sui.io/graphql',
   aptosRpcUrl: 'https://fullnode.mainnet.aptoslabs.com/v1'
 };
 ```

@@ -138,7 +138,7 @@ fuji: {
 #### Sui Network
 ```javascript
 'sui-testnet': {
-  rpcUrl: 'https://fullnode.testnet.sui.io:443',
+  rpcUrl: 'https://graphql.testnet.sui.io/graphql',
   networkId: 'testnet',
   blockExplorer: 'https://explorer.sui.io/?network=testnet',
   faucet: 'https://discord.gg/sui',
@@ -207,7 +207,7 @@ CELO_RPC_URL=https://alfajores-forno.celo-testnet.org
 
 # Alternative Layer 1 Testnets
 NEAR_RPC_URL=https://rpc.testnet.near.org
-SUI_RPC_URL=https://fullnode.testnet.sui.io:443
+SUI_RPC_URL=https://graphql.testnet.sui.io/graphql
 APTOS_RPC_URL=https://fullnode.testnet.aptoslabs.com/v1
 COSMOS_RPC_URL=https://rpc.sentry-02.theta-testnet.polypore.xyz
 

@@ -30,7 +30,8 @@ graph TD
             CF[Connector Factory]
             EVM[EVM Connector]
             NEARC[NEAR Connector]
-            MOVEC[Move Connector]
+            SUIC[Sui Connector]
+            APTOSC[Aptos Connector]
             COSMOSC[Cosmos Connector]
         end
 
