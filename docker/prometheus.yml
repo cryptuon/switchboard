@@ -1,0 +1,20 @@
+# Local Compose includes these two applications, not the legacy api/oracle/sync trio.
+global:
+  scrape_interval: 15s
+  external_labels:
+    environment: local
+
+scrape_configs:
+  - job_name: switchboard-api
+    static_configs:
+      - targets: ['customer-api:3000']
+        labels:
+          service: customer-api
+  - job_name: switchboard-engine
+    static_configs:
+      - targets: ['core-engine:3001']
+        labels:
+          service: core-engine
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

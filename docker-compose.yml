@@ -107,7 +107,7 @@ services:
       - SERVICE_NAME=core-engine
       - LOG_LEVEL=${LOG_LEVEL:-info}
 
-      # Database configuration (choose mongodb or postgresql)
+      # The local service launcher uses MongoDB.
       - DATABASE_TYPE=${DATABASE_TYPE:-mongodb}
       - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard?authSource=admin&tls=false
       - POSTGRES_URL=postgres://switchboard:${POSTGRES_PASSWORD:-postgres123}@postgresql:5432/switchboard
@@ -162,7 +162,7 @@ services:
       # Core Engine integration
       - CORE_ENGINE_URL=http://core-engine:3001
 
-      # Database configuration (choose mongodb or postgresql)
+      # The local service launcher uses MongoDB.
       - DATABASE_TYPE=${DATABASE_TYPE:-mongodb}
       - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard?authSource=admin&tls=false
       - POSTGRES_URL=postgres://switchboard:${POSTGRES_PASSWORD:-postgres123}@postgresql:5432/switchboard
@@ -199,7 +199,7 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
