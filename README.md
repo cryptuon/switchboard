@@ -38,8 +38,8 @@ Switchboard is cross-chain state synchronization that uses Solana as a coordinat
 
 | | |
 |---|---|
-| **Works** | Two Anchor programs (`state-oracle`, `coordinator`) built and tested on a local validator in CI; EVM reads through one ethers connector; NEAR, Cosmos (CometBFT), Aptos and Sui read connectors; the SDK; offline unit tests for the SDK and oracle-service |
-| **In progress** | On-chain write authority ([#1](https://github.com/cryptuon/switchboard/issues/1)); latency benchmark ([#3](https://github.com/cryptuon/switchboard/issues/3)); chain registry clean-up ([#4](https://github.com/cryptuon/switchboard/issues/4)); making the `api` and `billing` packages type-check ([#5](https://github.com/cryptuon/switchboard/issues/5)); API-key lookup ([#8](https://github.com/cryptuon/switchboard/issues/8)) |
+| **Works** | Two Anchor programs (`state-oracle`, `coordinator`) built and tested on a local validator in CI; EVM reads through one ethers connector; NEAR, Cosmos (CometBFT), Aptos and Sui read connectors; the SDK, which calls only the endpoints described in the Customer API's OpenAPI spec (`packages/services/customer-api/openapi.yaml`); offline unit tests for the SDK and oracle-service |
+| **In progress** | On-chain write authority ([#1](https://github.com/cryptuon/switchboard/issues/1)); latency benchmark ([#3](https://github.com/cryptuon/switchboard/issues/3)); chain registry clean-up ([#4](https://github.com/cryptuon/switchboard/issues/4)); making the `billing` package type-check or merging it into `billing-service` ([#21](https://github.com/cryptuon/switchboard/issues/21), part of [#5](https://github.com/cryptuon/switchboard/issues/5)); API-key lookup ([#8](https://github.com/cryptuon/switchboard/issues/8)) |
 | **Planned** | Verification of reported state (light-client, BLS or zk receipts), relayers that write to destination chains, finality policies. See [ROADMAP.md](ROADMAP.md) |
 
 The design target is sub-400ms coordination: Solana's slot time is about 400ms, so a state update can be committed to the coordinator in roughly one slot. That target covers the Solana commit step only, and it has not been measured. End-to-end latency also includes source-chain inclusion or finality and destination-chain inclusion, which for most chains is longer than 400ms. See [#3](https://github.com/cryptuon/switchboard/issues/3).
@@ -130,7 +130,7 @@ Cross-package imports resolve to each package's `dist/`, so run `npm run build:c
 
 ### Running the services (not exercised in CI)
 
-The intended deployment is a two-service architecture: Customer API (port 3000) in front of the Core Engine (port 3001). Both packages type-check; the `api` and `billing` packages do not yet ([#5](https://github.com/cryptuon/switchboard/issues/5)). The Docker setup below has not been run in CI.
+The intended deployment is a two-service architecture: Customer API (port 3000) in front of the Core Engine (port 3001). Both packages type-check, as does `api` ([#69](https://github.com/cryptuon/switchboard/pull/69)); the `billing` package does not yet ([#21](https://github.com/cryptuon/switchboard/issues/21)). The Docker setup below has not been run in CI.
 
 ```bash
 cp .env.example .env          # edit with your configuration

@@ -9,7 +9,7 @@ These match `.github/workflows/ci.yml` (Node 22).
 ```sh
 npm ci                 # install; workspaces link packages/*
 npm run lint           # ESLint in every package with a lint script (lerna run lint)
-npm run typecheck      # builds oracle-service and services-shared, then tsc --noEmit for sdk, billing-service, fee-oracle, shared, sync-service, core-engine, customer-api
+npm run typecheck      # builds oracle-service and services-shared, then tsc --noEmit for sdk, billing-service, fee-oracle, shared, sync-service, core-engine, customer-api, api, and the demo CLI
 npm run test:unit      # builds oracle-service and services-shared, then Jest for sdk and oracle-service
 
 # One package
@@ -29,7 +29,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 - `packages/sdk/`: `Switchboard` client class (`src/index.ts`) and Jest tests.
 - `packages/services/oracle-service/`: `connector-factory.ts` (chain registry; ids are explained in `docs/CHAIN_IDS.md`), `connectors/evm-connector.ts` (ethers), `connectors/cosmos-connector.ts` (CometBFT RPC over `fetch`), `connectors/near-connector.ts` (NEAR JSON-RPC over `fetch`), `connectors/aptos-connector.ts` (Aptos REST), `connectors/sui-connector.ts` (Sui GraphQL RPC over `fetch`), `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
 - `packages/services/shared/`: auth (JWT, API keys), storage adapters, message bus, service registry, metrics, logging.
-- `packages/services/{api,billing,billing-service,core-engine,customer-api,fee-oracle,sync-service}/`: services. `api` and `billing` do not type-check yet; the others do.
+- `packages/services/{api,billing,billing-service,core-engine,customer-api,fee-oracle,sync-service}/`: services. `billing` does not type-check yet ([#21](https://github.com/cryptuon/switchboard/issues/21)); the others do.
 - `packages/services/state-oracle-service/`: older prototype with an SPV verifier; not a workspace package.
 - `packages/demo/`: Next.js dashboard and a CLI (`demo/cli`).
 - `docs/`: Markdown docs and the whitepaper. `documentation/`: the mkdocs site for docs.cryptuon.com/switchboard.
