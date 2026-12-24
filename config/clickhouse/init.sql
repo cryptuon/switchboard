@@ -333,14 +333,13 @@ ALTER TABLE coordination_logs ADD INDEX idx_deployment (deployment_id) TYPE bloo
 -- =====================================================
 
 -- Insert sample performance metrics
-INSERT INTO performance_metrics VALUES
-('coordination_latency', 'oracle-service', 250.5, 'ms', {'chain': 'ethereum'}, now64(), 'ethereum', 'deploy_123'),
-('deployment_time', 'sync-service', 1200.0, 'ms', {'chains': '2'}, now64(), NULL, 'deploy_123'),
-('transaction_throughput', 'api-service', 45.2, 'tps', {'endpoint': 'deploy'}, now64(), NULL, NULL);
+-- The image entrypoint feeds multiquery input one line at a time.
+INSERT INTO performance_metrics VALUES ('coordination_latency', 'oracle-service', 250.5, 'ms', {'chain': 'ethereum'}, now64(), 'ethereum', 'deploy_123');
+INSERT INTO performance_metrics VALUES ('deployment_time', 'sync-service', 1200.0, 'ms', {'chains': '2'}, now64(), NULL, 'deploy_123');
+INSERT INTO performance_metrics VALUES ('transaction_throughput', 'api-service', 45.2, 'tps', {'endpoint': 'deploy'}, now64(), NULL, NULL);
 
 -- Insert sample coordination log
-INSERT INTO coordination_logs VALUES
-('coord_123', 'deploy_123', now64() - INTERVAL 1 SECOND, now64() - INTERVAL 800 MILLISECOND, now64() - INTERVAL 500 MILLISECOND, now64() - INTERVAL 200 MILLISECOND, 250, 180, 70, ['ethereum', 'polygon'], 2, true, NULL, 'solana_tx_456', 'good');
+INSERT INTO coordination_logs VALUES ('coord_123', 'deploy_123', now64() - INTERVAL 1 SECOND, now64() - INTERVAL 800 MILLISECOND, now64() - INTERVAL 500 MILLISECOND, now64() - INTERVAL 200 MILLISECOND, 250, 180, 70, ['ethereum', 'polygon'], 2, true, NULL, 'solana_tx_456', 'good');
 
 -- =====================================================
 -- USER MANAGEMENT
