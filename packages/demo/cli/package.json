@@ -27,6 +27,7 @@
   "author": "Cryptuon Research <contact@cryptuon.com>",
   "license": "MIT",
   "dependencies": {
+    "@switchboard/oracle-service": "*",
     "@switchboard/sdk": "*",
     "commander": "^11.0.0",
     "inquirer": "^9.2.0",
