@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # MongoDB for primary storage
   mongodb:
@@ -11,14 +9,14 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-switchboard123}
       MONGO_INITDB_DATABASE: switchboard
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongodb_data:/data/db
       - ./config/mongodb/init.js:/docker-entrypoint-initdb.d/init.js:ro
     networks:
       - switchboard-network
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/switchboard --quiet
+      test: echo 'db.runCommand("ping").ok' | mongosh 127.0.0.1:27017/switchboard --quiet
       interval: 30s
       timeout: 10s
       retries: 3
@@ -33,15 +31,15 @@ services:
       CLICKHOUSE_USER: switchboard
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse123}
     ports:
-      - "8123:8123"
-      - "9000:9000"
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
     volumes:
       - clickhouse_data:/var/lib/clickhouse
       - ./config/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - switchboard-network
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "localhost:8123/ping"]
+      test: ["CMD", "wget", "--spider", "-q", "127.0.0.1:8123/ping"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -51,15 +49,17 @@ services:
     image: redis:7-alpine
     container_name: switchboard-redis
     restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis123}
     command: redis-server --requirepass ${REDIS_PASSWORD:-redis123}
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     networks:
       - switchboard-network
     healthcheck:
-      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -qx PONG"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -74,7 +74,7 @@ services:
       POSTGRES_USER: switchboard
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres123}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./config/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -92,37 +92,29 @@ services:
   core-engine:
     build:
       context: .
-      dockerfile: packages/services/core-engine/Dockerfile
+      dockerfile: docker/services.Dockerfile
+    command: ["core-engine"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     container_name: switchboard-core-engine
     restart: unless-stopped
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     environment:
       # Service configuration
-      - NODE_ENV=${NODE_ENV:-production}
+      - NODE_ENV=${NODE_ENV:-development}
       - PORT=3001
       - SERVICE_NAME=core-engine
       - LOG_LEVEL=${LOG_LEVEL:-info}
 
       # Database configuration (choose mongodb or postgresql)
       - DATABASE_TYPE=${DATABASE_TYPE:-mongodb}
-      - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard
+      - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard?authSource=admin&tls=false
       - POSTGRES_URL=postgres://switchboard:${POSTGRES_PASSWORD:-postgres123}@postgresql:5432/switchboard
 
-      # Solana configuration
-      - SOLANA_RPC_URL=${SOLANA_RPC_URL:-https://api.mainnet-beta.solana.com}
-      - SOLANA_PRIVATE_KEY=${SOLANA_PRIVATE_KEY}
-
-      # Chain RPC URLs
-      - ETHEREUM_RPC_URL=${ETHEREUM_RPC_URL:-https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}}
-      - POLYGON_RPC_URL=${POLYGON_RPC_URL:-https://polygon-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}}
-      - ARBITRUM_RPC_URL=${ARBITRUM_RPC_URL:-https://arb-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}}
-      - OPTIMISM_RPC_URL=${OPTIMISM_RPC_URL:-https://opt-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}}
-      - BSC_RPC_URL=${BSC_RPC_URL:-https://bsc-dataseed1.binance.org}
-      - AVALANCHE_RPC_URL=${AVALANCHE_RPC_URL:-https://api.avax.network/ext/bc/C/rpc}
-
-      # Streaming configuration
-      - STREAMING_ENABLED=${STREAMING_ENABLED:-true}
+      # Never inherit devnet, production keys or remote chain URLs from .env.
+      - SOLANA_RPC_URL=${LOCAL_SOLANA_RPC_URL:-http://host.docker.internal:8899}
+      - JWT_SECRET=${JWT_SECRET:-}
       - COORDINATION_LATENCY_TARGET=${COORDINATION_LATENCY_TARGET:-400}
       - BATCH_PROCESSING_SIZE=${BATCH_PROCESSING_SIZE:-50}
       - MAX_CONCURRENT_CHAINS=${MAX_CONCURRENT_CHAINS:-100}
@@ -130,11 +122,6 @@ services:
       # Analytics connections
       - CLICKHOUSE_URL=http://switchboard:${CLICKHOUSE_PASSWORD:-clickhouse123}@clickhouse:8123/chainsync_analytics
       - REDIS_URL=redis://:${REDIS_PASSWORD:-redis123}@redis:6379
-
-      # Stripe configuration
-      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
-      - STRIPE_PUBLIC_KEY=${STRIPE_PUBLIC_KEY}
-      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
 
       # Monitoring
       - PROMETHEUS_ENABLED=${PROMETHEUS_ENABLED:-true}
@@ -149,7 +136,7 @@ services:
     networks:
       - switchboard-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -159,14 +146,15 @@ services:
   customer-api:
     build:
       context: .
-      dockerfile: packages/services/customer-api/Dockerfile
+      dockerfile: docker/services.Dockerfile
+    command: ["customer-api"]
     container_name: switchboard-customer-api
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       # Service configuration
-      - NODE_ENV=${NODE_ENV:-production}
+      - NODE_ENV=${NODE_ENV:-development}
       - PORT=3000
       - SERVICE_NAME=customer-api
       - LOG_LEVEL=${LOG_LEVEL:-info}
@@ -176,11 +164,12 @@ services:
 
       # Database configuration (choose mongodb or postgresql)
       - DATABASE_TYPE=${DATABASE_TYPE:-mongodb}
-      - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard
+      - MONGODB_URL=mongodb://switchboard:${MONGODB_PASSWORD:-switchboard123}@mongodb:27017/switchboard?authSource=admin&tls=false
       - POSTGRES_URL=postgres://switchboard:${POSTGRES_PASSWORD:-postgres123}@postgresql:5432/switchboard
 
       # Security configuration
-      - JWT_SECRET=${JWT_SECRET}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - SOLANA_RPC_URL=${LOCAL_SOLANA_RPC_URL:-http://host.docker.internal:8899}
       - API_RATE_LIMIT=${API_RATE_LIMIT:-100}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,https://app.switchboard.dev}
 
@@ -196,7 +185,7 @@ services:
     networks:
       - switchboard-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -208,7 +197,7 @@ services:
     container_name: switchboard-prometheus
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -231,10 +220,10 @@ services:
     container_name: switchboard-grafana
     restart: unless-stopped
     ports:
-      - "3333:3000"
+      - "127.0.0.1:3333:3000"
     environment:
+      - GF_INSTALL_PLUGINS=${GF_INSTALL_PLUGINS-grafana-clickhouse-datasource}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin123}
-      - GF_INSTALL_PLUGINS=grafana-clickhouse-datasource
     volumes:
       - grafana_data:/var/lib/grafana
       - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
