@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+
 /**
  * CAIP-2 chain ids (https://chainagnostic.org/CAIPs/caip-2).
  *
@@ -21,4 +23,15 @@ export function isCaip2(id: string): boolean {
 /** True if `id` is one of this project's own placeholders, not a registered chain id. */
 export function isLocalCaip2(id: string): boolean {
   return id.startsWith(`${LOCAL_CAIP2_NAMESPACE}:`);
+}
+
+/**
+ * The key the Solana programs use for a chain: SHA-256 of its CAIP-2 id. Needed
+ * here only to derive PDA addresses; the programs compute it themselves.
+ */
+export function chainKey(caip2: string): Buffer {
+  if (!isCaip2(caip2)) {
+    throw new Error(`Not a CAIP-2 chain id: ${JSON.stringify(caip2)}`);
+  }
+  return createHash('sha256').update(caip2, 'utf8').digest();
 }

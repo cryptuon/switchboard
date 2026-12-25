@@ -96,13 +96,6 @@ interface DecodedBlock {
   events: EventData[];
 }
 
-/** Known CometBFT network ids (`node_info.network`) per chain name. */
-const EXPECTED_NETWORK_IDS: Record<string, string> = {
-  cosmos: 'cosmoshub-4',
-  terra: 'phoenix-1',
-  celestia: 'celestia'
-};
-
 const REQUEST_TIMEOUT_MS = 10_000;
 /** Cosmos SDK chains produce a block about every 6 seconds. */
 const DEFAULT_POLL_INTERVAL_MS = 6_000;
@@ -457,6 +450,7 @@ export class CosmosConnector extends BaseConnector {
 
     return {
       chainId: this.config.chainId,
+      caip2: this.config.caip2,
       chainName: this.config.chainName,
       blockData: decoded.block,
       transactions,
@@ -473,10 +467,12 @@ export class CosmosConnector extends BaseConnector {
   }
 
   /**
-   * The CometBFT network id this chain name should report, or undefined when there
-   * is no fixed id (for example `cosmos-testnet`, whose chain id changes between testnets).
+   * The CometBFT network id the node must report: the reference of the chain's
+   * `cosmos:` CAIP-2 id. State is stored under that id, so a node that serves
+   * another network must not be read.
    */
   private getCosmosChainId(): string | undefined {
-    return EXPECTED_NETWORK_IDS[this.config.chainName.toLowerCase()];
+    const [namespace, reference] = this.config.caip2.split(':');
+    return namespace === 'cosmos' ? reference : undefined;
   }
 }

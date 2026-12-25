@@ -2,6 +2,7 @@
  * NEARConnector against NEAR JSON-RPC responses (no network access).
  */
 
+import { ConnectorFactory } from '../src/connector-factory';
 import { NEARConnector } from '../src/connectors/near-connector';
 import status from './fixtures/near/status.json';
 import block from './fixtures/near/block-187310138.json';
@@ -59,7 +60,7 @@ function requests(fetchMock: jest.SpyInstance): RpcRequest[] {
 }
 
 function connector(chainName = 'near'): NEARConnector {
-  return new NEARConnector({ rpcUrl: RPC_URL, chainId: 99990001, networkType: 'near', chainName });
+  return new NEARConnector({ rpcUrl: RPC_URL, chainId: 99990001, caip2: ConnectorFactory.getCaip2(chainName)!, networkType: 'near', chainName });
 }
 
 const blockRoutes = (byId: Record<string, unknown>, latest: () => unknown): Routes => ({

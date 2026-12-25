@@ -76,7 +76,8 @@
     {
       "name": "register_chain",
       "docs": [
-        "Register a new chain for coordination"
+        "Register a new chain for coordination. The registry account is the only place",
+        "that stores the CAIP-2 string; everything else refers to the chain by its key."
       ],
       "discriminator": [
         230,
@@ -91,25 +92,7 @@
       "accounts": [
         {
           "name": "registry_account",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  104,
-                  97,
-                  105,
-                  110
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chain_config.chain_id"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -380,8 +363,11 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "name",
@@ -412,8 +398,13 @@
             "type": "u64"
           },
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",
@@ -441,8 +432,17 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "caip2",
+            "type": "string"
           },
           {
             "name": "chain_name",
@@ -469,8 +469,17 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "caip2",
+            "type": "string"
+          },
+          {
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "chain_name",
@@ -509,8 +518,13 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "chain_key",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "block_number",
@@ -538,8 +552,11 @@
         "kind": "struct",
         "fields": [
           {
-            "name": "chain_id",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "block_number",
@@ -694,14 +711,11 @@
           {
             "name": "recent_chains",
             "type": {
-              "array": [
-                {
-                  "defined": {
-                    "name": "ChainSyncEntry"
-                  }
-                },
-                50
-              ]
+              "vec": {
+                "defined": {
+                  "name": "ChainSyncEntry"
+                }
+              }
             }
           }
         ]

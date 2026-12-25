@@ -23,11 +23,12 @@ export class ConnectorFactory {
   /**
    * Chains outside the EVM have no official numeric chain id, so they use
    * synthetic ids: 9999xxxx for mainnets, and the mainnet id plus 1000 for
-   * their testnets. The id keys on-chain state (the state-oracle PDA seeds),
-   * so every entry must have its own id; see tests/connector-factory.test.ts.
+   * their testnets. They are used off-chain only.
    *
-   * `caip2` is the chain's CAIP-2 id. NEAR has no registered namespace, so its
-   * entries use the project-local `x-local` one. See docs/CHAIN_IDS.md.
+   * `caip2` is the chain's CAIP-2 id. It keys on-chain state (its SHA-256 is the
+   * PDA seed), so every entry must have its own; see tests/connector-factory.test.ts.
+   * NEAR has no registered namespace, so its entries use the project-local
+   * `x-local` one. See docs/CHAIN_IDS.md.
    */
   private static chainConfigurations: { [chainName: string]: ChainConfig } = {
     // EVM Chains
@@ -130,6 +131,7 @@ export class ConnectorFactory {
     const config: ChainConnectorConfig = {
       rpcUrl,
       chainId: chainConfig.chainId!,
+      caip2: chainConfig.caip2,
       networkType: (chainConfig.networkType as "evm" | "near" | "cosmos" | "move" | "wasm" | "custom") || "custom",
       chainName: name
     };

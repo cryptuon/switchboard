@@ -72,7 +72,7 @@ function requestKeys(spy: jest.SpyInstance): string[] {
 
 function connector(chainName = 'sui', rpcUrl = ENDPOINT, pollIntervalMs?: number): SuiConnector {
   return new SuiConnector(
-    { rpcUrl, chainId: 99990004, networkType: 'move', chainName },
+    { rpcUrl, chainId: 99990004, caip2: ConnectorFactory.getCaip2(chainName)!, networkType: 'move', chainName },
     pollIntervalMs === undefined ? {} : { pollIntervalMs }
   );
 }

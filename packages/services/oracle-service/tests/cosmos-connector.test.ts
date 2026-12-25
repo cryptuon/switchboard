@@ -2,6 +2,7 @@
  * CosmosConnector against recorded-shape CometBFT RPC responses (no network access).
  */
 
+import { ConnectorFactory } from '../src/connector-factory';
 import { CosmosConnector } from '../src/connectors/cosmos-connector';
 import { BlockData, EventData } from '../src/connectors/base-connector';
 import status from './fixtures/cosmos/status.json';
@@ -44,7 +45,10 @@ function mockRpc(routes: Routes): jest.SpyInstance {
 }
 
 function connector(chainName = 'cosmos', pollIntervalMs = 6000): CosmosConnector {
-  return new CosmosConnector({ rpcUrl: RPC_URL, chainId: 99990002, networkType: 'cosmos', chainName }, { pollIntervalMs });
+  return new CosmosConnector(
+    { rpcUrl: RPC_URL, chainId: 99990002, caip2: ConnectorFactory.getCaip2(chainName)!, networkType: 'cosmos', chainName },
+    { pollIntervalMs }
+  );
 }
 
 describe('CosmosConnector', () => {
@@ -79,15 +83,20 @@ describe('CosmosConnector', () => {
       );
     });
 
-    it('accepts any network for a chain without a fixed id', async () => {
+    it('takes the expected network from the CAIP-2 id, also for the testnet', async () => {
       const other = JSON.parse(JSON.stringify(status));
       other.result.node_info.network = 'provider';
       mockRpc({ '/status': other });
       const testnet = connector('cosmos-testnet');
 
       await testnet.connect();
-
       expect(testnet.getNetworkId()).toBe('provider');
+
+      other.result.node_info.network = 'theta-testnet-001';
+      mockRpc({ '/status': other });
+      await expect(connector('cosmos-testnet').connect()).rejects.toThrow(
+        'serves network "theta-testnet-001", expected "provider"'
+      );
     });
 
     it('refuses reads before connect', async () => {

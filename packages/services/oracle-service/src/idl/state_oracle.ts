@@ -101,25 +101,7 @@ export type StateOracle = {
       "accounts": [
         {
           "name": "stateAccount",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  116,
-                  97,
-                  116,
-                  101
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chain_data.chain_id"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -204,25 +186,7 @@ export type StateOracle = {
       "accounts": [
         {
           "name": "stateAccount",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  115,
-                  116,
-                  97,
-                  116,
-                  101
-                ]
-              },
-              {
-                "kind": "arg",
-                "path": "chainId"
-              }
-            ]
-          }
+          "writable": true
         },
         {
           "name": "authority",
@@ -242,10 +206,6 @@ export type StateOracle = {
               "name": "chainStateData"
             }
           }
-        },
-        {
-          "name": "chainId",
-          "type": "u32"
         }
       ]
     }
@@ -403,6 +363,11 @@ export type StateOracle = {
       "code": 6008,
       "name": "invalidChainConfig",
       "msg": "Invalid chain configuration"
+    },
+    {
+      "code": 6009,
+      "name": "invalidChainId",
+      "msg": "Chain id is not a CAIP-2 id"
     }
   ],
   "types": [
@@ -448,21 +413,20 @@ export type StateOracle = {
             "type": "u64"
           },
           {
-            "name": "chainIds",
+            "name": "chainKeys",
             "type": {
-              "array": [
-                "u32",
-                100
-              ]
+              "vec": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
             }
           },
           {
             "name": "blockNumbers",
             "type": {
-              "array": [
-                "u64",
-                100
-              ]
+              "vec": "u64"
             }
           }
         ]
@@ -474,8 +438,13 @@ export type StateOracle = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",
@@ -526,8 +495,11 @@ export type StateOracle = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "caip2",
+            "docs": [
+              "CAIP-2 chain id, e.g. `eip155:1`."
+            ],
+            "type": "string"
           },
           {
             "name": "blockNumber",
@@ -560,8 +532,13 @@ export type StateOracle = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",
@@ -596,8 +573,13 @@ export type StateOracle = {
             "type": "i64"
           },
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           }
         ]
       }
@@ -608,8 +590,13 @@ export type StateOracle = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",
@@ -677,8 +664,13 @@ export type StateOracle = {
         "kind": "struct",
         "fields": [
           {
-            "name": "chainId",
-            "type": "u32"
+            "name": "chainKey",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "blockNumber",

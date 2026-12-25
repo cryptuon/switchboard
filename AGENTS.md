@@ -25,7 +25,7 @@ Cross-package imports resolve to each package's `dist/`, so build `oracle-servic
 
 ## Layout
 
-- `packages/programs/`: Anchor workspace. `state-oracle/` (per-chain state accounts, `verify_state`, `coordinate_immediate_state`, batch coordination, treasury), `coordinator/` (`sync_state`, `coordinate_unlimited_chains`, `register_chain`). TypeScript tests in `tests/`, at least one per instruction.
+- `packages/programs/`: Anchor workspace. `state-oracle/` (per-chain state accounts, `verify_state`, `coordinate_immediate_state`, batch coordination, treasury, and `chain_key.rs`, which both programs use to hash CAIP-2 ids), `coordinator/` (`sync_state`, `coordinate_unlimited_chains`, `register_chain`). TypeScript tests in `tests/`, at least one per instruction.
 - `packages/sdk/`: `Switchboard` client class (`src/index.ts`) and Jest tests.
 - `packages/services/oracle-service/`: `connector-factory.ts` (chain registry; ids are explained in `docs/CHAIN_IDS.md`), `connectors/evm-connector.ts` (ethers), `connectors/cosmos-connector.ts` (CometBFT RPC over `fetch`), `connectors/near-connector.ts` (NEAR JSON-RPC over `fetch`), `connectors/aptos-connector.ts` (Aptos REST), `connectors/sui-connector.ts` (Sui GraphQL RPC over `fetch`), `streaming-state-oracle.ts`, `solana-integration.ts`, `performance-monitor.ts`.
 - `packages/services/shared/`: auth (JWT, API keys), storage adapters, message bus, service registry, metrics, logging.

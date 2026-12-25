@@ -198,6 +198,7 @@ export class EVMConnector extends BaseConnector {
 
       return {
         chainId: this.config.chainId,
+        caip2: this.config.caip2,
         chainName: this.config.chainName,
         blockData: latestBlock,
         transactions: [], // Will be populated by streaming
@@ -339,6 +340,7 @@ export class EVMConnector extends BaseConnector {
         try {
           const stateChange: ChainStateData = {
             chainId: this.config.chainId,
+            caip2: this.config.caip2,
             chainName: this.config.chainName,
             blockData,
             transactions: [], // Would be populated by block's transactions

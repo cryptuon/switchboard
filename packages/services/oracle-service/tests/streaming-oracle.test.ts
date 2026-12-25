@@ -75,6 +75,7 @@ jest.mock('../src/connectors/evm-connector', () => {
       const blockData = await this.getLatestBlock();
       return {
         chainId: config.chainId,
+        caip2: config.caip2,
         chainName: config.chainName,
         blockData,
         transactions: [],
@@ -190,6 +191,7 @@ describe('StreamingStateOracle', () => {
       // Simulate a state change
       const mockStateChange = {
         chainId: 1,
+        caip2: 'eip155:1',
         chainName: 'ethereum',
         blockData: {
           blockNumber: 18500000,
@@ -233,6 +235,7 @@ describe('StreamingStateOracle', () => {
       // Simulate state coordination
       const mockStateChange = {
         chainId: 1,
+        caip2: 'eip155:1',
         chainName: 'ethereum',
         blockData: {
           blockNumber: 18500001,
@@ -402,6 +405,7 @@ describe('StreamingStateOracle', () => {
       // Simulate multiple state changes
       const stateChanges = Array.from({ length: 10 }, (_, i) => ({
         chainId: 1,
+        caip2: 'eip155:1',
         chainName: 'ethereum',
         blockData: {
           blockNumber: 18500000 + i,

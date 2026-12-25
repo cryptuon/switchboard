@@ -3,6 +3,9 @@ use solana_sha256_hasher::hash;
 
 declare_id!("F9PpEEnEt7nnNzDom1wK2GtLk2A94ffvMuqbcxXkfwtn");
 
+pub mod chain_key;
+use chain_key::{chain_key, is_caip2};
+
 mod fee_calculator;
 use fee_calculator::{FeeStructure, Treasury};
 
@@ -19,21 +22,24 @@ pub mod state_oracle {
         Ok(())
     }
 
-    pub fn verify_state(ctx: Context<VerifyState>, chain_data: ChainStateData, chain_id: u32) -> Result<()> {
+    pub fn verify_state(ctx: Context<VerifyState>, chain_data: ChainStateData) -> Result<()> {
         let clock = Clock::get()?;
-        msg!("Real-time verifying state for chain: {}", chain_data.chain_id);
+        msg!("Real-time verifying state for chain: {}", chain_data.caip2);
 
         let state_account = &mut ctx.accounts.state_account;
 
         // Enhanced validation for streaming
+        require!(is_caip2(&chain_data.caip2), StateOracleError::InvalidChainId);
         require!(chain_data.block_number > 0, StateOracleError::InvalidBlockNumber);
         require!(!chain_data.block_hash.is_empty(), StateOracleError::InvalidBlockHash);
         require!(chain_data.timestamp > 0, StateOracleError::InvalidTimestamp);
         require!(chain_data.transactions.len() <= MAX_EVENTS_PER_BATCH, StateOracleError::TooManyTransactions);
 
+        let chain_key = chain_key(&chain_data.caip2);
+
         // Optimized verification hash using Solana's hash function
         let verification_data = [
-            &chain_data.chain_id.to_le_bytes()[..],
+            &chain_key[..],
             &chain_data.block_number.to_le_bytes()[..],
             &chain_data.timestamp.to_le_bytes()[..],
             &chain_data.block_hash[..],
@@ -41,7 +47,7 @@ pub mod state_oracle {
         let verification_hash = hash(&verification_data).to_bytes();
 
         // Store the verified state with optimization flags
-        state_account.chain_id = chain_data.chain_id;
+        state_account.chain_key = chain_key;
         state_account.block_number = chain_data.block_number;
         state_account.block_hash = chain_data.block_hash.clone();
         state_account.timestamp = chain_data.timestamp;
@@ -55,7 +61,7 @@ pub mod state_oracle {
         // within a transaction); emit the slot so off-chain tools can compare it with
         // the source block time.
         emit!(StateVerified {
-            chain_id: chain_data.chain_id,
+            chain_key,
             block_number: chain_data.block_number,
             verification_hash: verification_hash,
             timestamp: chain_data.timestamp,
@@ -66,7 +72,7 @@ pub mod state_oracle {
         // Emit individual transaction events for real-time tracking
         for (i, tx) in chain_data.transactions.iter().enumerate() {
             emit!(TransactionProcessed {
-                chain_id: chain_data.chain_id,
+                chain_key,
                 block_number: chain_data.block_number,
                 tx_index: i as u32,
                 tx_hash: tx.tx_hash.clone(),
@@ -76,7 +82,7 @@ pub mod state_oracle {
         }
 
         msg!("State verified for chain {} at block {} in slot {}",
-            chain_data.chain_id,
+            chain_data.caip2,
             chain_data.block_number,
             clock.slot
         );
@@ -86,15 +92,14 @@ pub mod state_oracle {
     /// Immediate state coordination for streaming oracle (optimized for sub-400ms)
     pub fn coordinate_immediate_state(ctx: Context<CoordinateImmediate>, chain_data: ChainStateData) -> Result<()> {
         let clock = Clock::get()?;
-        msg!("Immediate coordination for chain {}", chain_data.chain_id);
+        msg!("Immediate coordination for chain {}", chain_data.caip2);
 
         let state_account = &mut ctx.accounts.state_account;
 
         // Fast-path validation (minimal checks for speed)
         require!(chain_data.block_number > state_account.block_number, StateOracleError::StaleBlockNumber);
 
-        // Update state immediately
-        state_account.chain_id = chain_data.chain_id;
+        // Update state immediately (the seeds already tie the account to this chain)
         state_account.block_number = chain_data.block_number;
         state_account.timestamp = chain_data.timestamp;
         state_account.last_updated = clock.unix_timestamp;
@@ -103,7 +108,7 @@ pub mod state_oracle {
 
         // Emit immediate coordination event
         emit!(ImmediateCoordination {
-            chain_id: chain_data.chain_id,
+            chain_key: state_account.chain_key,
             block_number: chain_data.block_number,
             coordination_timestamp: clock.unix_timestamp,
             slot: clock.slot,
@@ -127,11 +132,10 @@ pub mod state_oracle {
         batch_account.slot = clock.slot;
 
         // Process each chain in the batch
-        for (i, chain_data) in batch_data.iter().enumerate() {
-            if i < MAX_CHAIN_STATES {
-                batch_account.chain_ids[i] = chain_data.chain_id;
-                batch_account.block_numbers[i] = chain_data.block_number;
-            }
+        for chain_data in batch_data.iter() {
+            require!(is_caip2(&chain_data.caip2), StateOracleError::InvalidChainId);
+            batch_account.chain_keys.push(chain_key(&chain_data.caip2));
+            batch_account.block_numbers.push(chain_data.block_number);
         }
 
         // Emit batch coordination event
@@ -175,13 +179,13 @@ pub struct Initialize<'info> {
 }
 
 #[derive(Accounts)]
-#[instruction(chain_data: ChainStateData, chain_id: u32)]
+#[instruction(chain_data: ChainStateData)]
 pub struct VerifyState<'info> {
     #[account(
         init_if_needed,
         payer = authority,
         space = 8 + ChainState::INIT_SPACE,
-        seeds = [b"state".as_ref(), &chain_id.to_le_bytes()],
+        seeds = [b"state".as_ref(), &chain_key(&chain_data.caip2)],
         bump
     )]
     pub state_account: Account<'info, ChainState>,
@@ -195,7 +199,7 @@ pub struct VerifyState<'info> {
 pub struct CoordinateImmediate<'info> {
     #[account(
         mut,
-        seeds = [b"state", &chain_data.chain_id.to_le_bytes()],
+        seeds = [b"state".as_ref(), &chain_key(&chain_data.caip2)],
         bump
     )]
     pub state_account: Account<'info, ChainState>,
@@ -239,7 +243,8 @@ pub struct CollectFee<'info> {
 // Data structures for cross-chain state
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct ChainStateData {
-    pub chain_id: u32,
+    /// CAIP-2 chain id, e.g. `eip155:1`.
+    pub caip2: String,
     pub block_number: u64,
     pub block_hash: Vec<u8>,
     pub timestamp: i64,
@@ -259,7 +264,7 @@ pub struct TransactionData {
 // Account to store verified chain state (optimized for streaming)
 #[account]
 pub struct ChainState {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub block_hash: Vec<u8>,
     pub timestamp: i64,
@@ -272,7 +277,7 @@ pub struct ChainState {
 }
 
 impl ChainState {
-    pub const INIT_SPACE: usize = 4 + 8 + (4 + 64) + 8 + 32 + 8 + 4 + 1 + 8; // ~140 bytes
+    pub const INIT_SPACE: usize = 32 + 8 + (4 + 64) + 8 + 32 + 8 + 4 + 1 + 8; // 169 bytes
 }
 
 // Account for batch coordination state
@@ -282,18 +287,19 @@ pub struct BatchCoordinationState {
     pub chain_count: u32,
     pub start_time: i64,
     pub slot: u64,
-    pub chain_ids: [u32; MAX_CHAIN_STATES],
-    pub block_numbers: [u64; MAX_CHAIN_STATES],
+    // Vectors, not arrays: 100 keys would not fit in a 4 KB stack frame.
+    pub chain_keys: Vec<[u8; 32]>,
+    pub block_numbers: Vec<u64>,
 }
 
 impl BatchCoordinationState {
-    pub const INIT_SPACE: usize = 8 + 4 + 8 + 8 + (4 * MAX_CHAIN_STATES) + (8 * MAX_CHAIN_STATES); // ~2KB
+    pub const INIT_SPACE: usize = 8 + 4 + 8 + 8 + (4 + 32 * MAX_CHAIN_STATES) + (4 + 8 * MAX_CHAIN_STATES); // ~4KB
 }
 
 // Enhanced events for real-time streaming
 #[event]
 pub struct StateVerified {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub verification_hash: [u8; 32],
     pub timestamp: i64,
@@ -303,7 +309,7 @@ pub struct StateVerified {
 
 #[event]
 pub struct TransactionProcessed {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub tx_index: u32,
     pub tx_hash: Vec<u8>,
@@ -313,7 +319,7 @@ pub struct TransactionProcessed {
 
 #[event]
 pub struct ImmediateCoordination {
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
     pub block_number: u64,
     pub coordination_timestamp: i64,
     pub slot: u64,
@@ -331,7 +337,7 @@ pub struct PerformanceMetric {
     pub metric_type: String,
     pub value: u64,
     pub timestamp: i64,
-    pub chain_id: u32,
+    pub chain_key: [u8; 32],
 }
 
 // Enhanced custom errors for streaming
@@ -355,4 +361,6 @@ pub enum StateOracleError {
     CoordinationTimeout,
     #[msg("Invalid chain configuration")]
     InvalidChainConfig,
+    #[msg("Chain id is not a CAIP-2 id")]
+    InvalidChainId,
 }

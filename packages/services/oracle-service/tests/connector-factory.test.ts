@@ -1,4 +1,4 @@
-import { isCaip2, isLocalCaip2 } from '../src/caip2';
+import { chainKey, isCaip2, isLocalCaip2 } from '../src/caip2';
 import { ConnectorFactory } from '../src/connector-factory';
 import { NEARConnector } from '../src/connectors/near-connector';
 
@@ -26,6 +26,7 @@ describe('ConnectorFactory registry', () => {
         const connector = ConnectorFactory.createConnector(chain, RPC_URL);
         expect(connector.getChainName()).toBe(chain);
         expect(connector.getChainId()).toBe(ConnectorFactory.getChainConfig(chain)?.chainId);
+        expect(connector.getCaip2()).toBe(ConnectorFactory.getCaip2(chain));
       }
     } finally {
       warn.mockRestore();
@@ -139,4 +140,15 @@ describe('isCaip2', () => {
     'near_x:1',
     `abc:${'x'.repeat(33)}`
   ])('rejects %j', id => expect(isCaip2(id)).toBe(false));
+});
+
+describe('chainKey', () => {
+  // printf 'eip155:1' | sha256sum
+  it('is the SHA-256 of the CAIP-2 string', () => {
+    expect(chainKey('eip155:1').toString('hex')).toBe('1a290b3d78267165e501197cddf6d8db78c2205ba2b7a871167f78594f9b7d57');
+  });
+
+  it('refuses a string that is not a CAIP-2 id', () => {
+    expect(() => chainKey('ethereum')).toThrow('Not a CAIP-2 chain id: "ethereum"');
+  });
 });
