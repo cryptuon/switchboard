@@ -79,7 +79,7 @@ switchboard init --name "alt-l1-app" --chains near,cosmos,terra,sui,aptos
 
 # Configure non-EVM endpoints
 switchboard config set rpcs.near "https://rpc.mainnet.near.org"
-switchboard config set rpcs.sui "https://fullnode.mainnet.sui.io:443"
+switchboard config set rpcs.sui "https://graphql.mainnet.sui.io/graphql"
 switchboard config set rpcs.aptos "https://fullnode.mainnet.aptoslabs.com/v1"
 
 # Deploy to alternative platforms
@@ -208,7 +208,7 @@ LINEA_RPC_URL=https://rpc.linea.build
 
 # Alternative Layer 1s
 NEAR_RPC_URL=https://rpc.mainnet.near.org
-SUI_RPC_URL=https://fullnode.mainnet.sui.io:443
+SUI_RPC_URL=https://graphql.mainnet.sui.io/graphql
 APTOS_RPC_URL=https://fullnode.mainnet.aptoslabs.com/v1
 COSMOS_RPC_URL=https://cosmos-rpc.polkachu.com
 

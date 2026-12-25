@@ -167,8 +167,8 @@ function getDefaultRpcUrl(chain: string, network: string): string {
       testnet: 'https://pisco-rpc.terra.dev'
     },
     sui: {
-      mainnet: 'https://fullnode.mainnet.sui.io:443',
-      testnet: 'https://fullnode.testnet.sui.io:443'
+      mainnet: 'https://graphql.mainnet.sui.io/graphql',
+      testnet: 'https://graphql.testnet.sui.io/graphql'
     },
     aptos: {
       mainnet: 'https://fullnode.mainnet.aptoslabs.com/v1',

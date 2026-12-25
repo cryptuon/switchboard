@@ -150,7 +150,7 @@ ZKSYNC_RPC_URL=https://testnet.era.zksync.dev
 
 # Alternative L1s
 NEAR_RPC_URL=https://rpc.testnet.near.org
-SUI_RPC_URL=https://fullnode.testnet.sui.io:443
+SUI_RPC_URL=https://graphql.testnet.sui.io/graphql
 ```
 
 ## Security
