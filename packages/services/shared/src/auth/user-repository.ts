@@ -60,6 +60,7 @@ export class UserRepository extends RepositoryBase<IUserDocument> {
 
     // Create APIKey model schema
     const apiKeySchema = {
+      _id: String,
       id: { type: String, required: true, unique: true },
       userId: { type: String, required: true, index: true },
       name: { type: String, required: true },
